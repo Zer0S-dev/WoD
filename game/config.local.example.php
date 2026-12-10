@@ -4,5 +4,5 @@
 
 define('DB_HOST', 'localhost');
 define('DB_NAME', 'slr_26');
-define('DB_USER', 'root');
-define('DB_PASSWORD', 'root');
+define('DB_USER', 'root'); // MAMP local : root
+define('DB_PASSWORD', 'YOUR_LOCAL_PASSWORD'); // MAMP local : root
