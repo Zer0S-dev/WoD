@@ -90,8 +90,17 @@ if ($action === 'open') {
         }
     }
 
-    $complete = $openedCount === count($expectedNames);
-    $_SESSION['wod_ep04_complete'] = $complete;
+    // Opening a recovered image must never revoke episode completion.
+    $renamedCount = 0;
+    foreach ($_SESSION['wod_ep04_files'] as $state) {
+        if (!empty($state['renamed'])) {
+            $renamedCount++;
+        }
+    }
+    $complete = $renamedCount === count($expectedNames);
+    if ($complete) {
+        $_SESSION['wod_ep04_complete'] = true;
+    }
 
     respond(200, [
         'success' => true,
