@@ -46,7 +46,6 @@
         </div>
         <label for="new-filename">Enter the correct filename:</label>
         <input type="text" id="new-filename" autocomplete="off" spellcheck="false">
-        <p class="dialog-hint" id="rename-hint">Replace the incorrect extension with .JPG.</p>
         <p class="dialog-feedback" id="rename-feedback" aria-live="polite"></p>
         <div class="dialog-actions">
             <button type="button" id="rename-cancel">Cancel</button>
