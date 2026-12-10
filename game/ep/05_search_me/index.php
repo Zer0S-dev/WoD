@@ -33,6 +33,7 @@ $found = !empty($_SESSION['wod_ep05_found']);
             <span>note.txt</span>
         </div>
         <div class="desktop-status">Zer0S — System ready</div>
+        <a class="documents-shortcut" href="../04_my_documents/index.php">My Documents</a>
 
         <div id="blackout" class="blackout" aria-hidden="true"></div>
 
