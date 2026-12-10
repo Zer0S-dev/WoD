@@ -11,14 +11,20 @@ try {
 
     require_once $configPath;
     $pdo = get_pdo_connection();
+    $usersTable = DB_TABLE_PREFIX . 'users';
+    $optionsTable = DB_TABLE_PREFIX . 'options';
 
-    $usersTableExists = (bool) $pdo->query("SHOW TABLES LIKE 'users'")->fetchColumn();
-    $optionsTableExists = (bool) $pdo->query("SHOW TABLES LIKE 'options'")->fetchColumn();
+    $usersTableExists = (bool) $pdo->query(
+        "SHOW TABLES LIKE " . $pdo->quote($usersTable)
+    )->fetchColumn();
+    $optionsTableExists = (bool) $pdo->query(
+        "SHOW TABLES LIKE " . $pdo->quote($optionsTable)
+    )->fetchColumn();
 
     $schemaReady = $usersTableExists && $optionsTableExists;
 
     if ($schemaReady) {
-        $userCount = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
+        $userCount = (int) $pdo->query("SELECT COUNT(*) FROM `{$usersTable}`")->fetchColumn();
     }
 } catch (Throwable $exception) {
     error_log('[Zer0S DB episode] ' . $exception->getMessage());
@@ -48,7 +54,7 @@ if ($dbError) {
         <div class="title-bar"><span class="title">ZerOS Installer</span></div>
         <div class="window-body">
             <h1>Database structure not found</h1>
-            <p>Les tables du système doivent être initialisées avant de poursuivre.</p>
+            <p>Les tables du jeu doivent être initialisées avant de poursuivre.</p>
             <p><a class="button" href="../../install.php">Initialiser la base de données</a></p>
         </div>
     </div>';
