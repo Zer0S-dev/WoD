@@ -1,0 +1,295 @@
+#desktop {
+    position: fixed;
+    inset: 0;
+    background: #008080;
+}
+
+#main-window {
+    display: none;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+}
+
+#main-window .window-body {
+    min-height: 280px;
+}
+
+#computer-view, #documents-view {
+    min-height: 250px;
+}
+
+.ep04-computer-grid {
+    grid-template-columns: repeat(3, minmax(90px, 1fr));
+    min-height: 220px;
+    align-items: start;
+}
+
+.desktop-folder, .file-item {
+    border: 0;
+    outline: 0;
+    background: transparent;
+    box-shadow: none;
+    margin: 0;
+    padding: 12px 8px;
+    width: 100%;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    color: #111;
+    cursor: pointer;
+    font: inherit;
+}
+
+.desktop-folder:hover, .file-item:hover,
+.desktop-folder:focus-visible, .file-item:focus-visible {
+    outline: 1px dotted #000;
+    background: #dce8f5;
+    color: #000;
+}
+
+.desktop-folder img {
+    width: 58px;
+    height: 58px;
+    object-fit: contain;
+}
+
+.documents-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 4px 0 12px;
+    border-bottom: 1px solid #999;
+    font-size: 13px;
+}
+
+.documents-toolbar button {
+    margin: 0;
+}
+
+.documents-instruction {
+    font-size: 13px;
+    margin: 12px 0;
+}
+
+.file-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(85px, 1fr));
+    gap: 8px;
+    min-height: 145px;
+}
+
+.file-item {
+    align-self: start;
+    overflow-wrap: anywhere;
+}
+
+.image-file-icon {
+    width: 48px;
+    height: 56px;
+    position: relative;
+    display: flex;
+    align-items: end;
+    justify-content: center;
+    padding-bottom: 6px;
+    color: #174b7a;
+    background: linear-gradient(135deg, #fff 0 75%, #d7d7d7 75%);
+    border: 1px solid #555;
+    box-shadow: 2px 2px 0 #999;
+}
+
+.image-file-icon::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 7px;
+    right: 7px;
+    height: 23px;
+    border: 1px solid #47749a;
+    background:
+        linear-gradient(140deg, transparent 48%, #6d9d65 49% 68%, transparent 69%),
+        linear-gradient(35deg, transparent 43%, #8ab3d2 44% 64%, transparent 65%),
+        #eaf3fa;
+}
+
+.image-file-icon span {
+    font: bold 9px Arial, sans-serif;
+    position: relative;
+    z-index: 1;
+    background: #fff;
+    padding: 1px 3px;
+}
+
+.file-name {
+    font-size: 12px;
+    text-align: center;
+    color: #111;
+}
+
+.documents-status {
+    border-top: 1px solid #aaa;
+    padding-top: 8px;
+    margin-top: 8px;
+    font-size: 12px;
+    color: #444;
+}
+
+.ep04-complete {
+    margin-top: 12px;
+    padding: 10px;
+    border: 1px solid #557a55;
+    background: #e8f3e8;
+    color: #173d17;
+    font-size: 13px;
+}
+
+.ep04-complete p {
+    margin: 5px 0 0;
+}
+
+.system-dialog {
+    position: fixed;
+    z-index: 2000;
+    width: min(390px, calc(100vw - 32px));
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    background: #c0c0c0;
+    border: 2px solid;
+    border-color: #fff #555 #555 #fff;
+    box-shadow: 5px 5px 0 rgb(0 0 0 / 35%);
+}
+
+.system-dialog[hidden], #documents-view[hidden], #ep04-complete[hidden] {
+    display: none !important;
+}
+
+.dialog-body {
+    padding: 16px;
+    color: #111;
+}
+
+.dialog-message {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+.dialog-message p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+.dialog-error-icon {
+    flex: 0 0 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #c33;
+    color: #fff;
+    font: bold 20px/28px Arial, sans-serif;
+    text-align: center;
+}
+
+.dialog-body label {
+    display: block;
+    font-size: 12px;
+    margin-bottom: 5px;
+}
+
+.dialog-body input {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 0;
+    background: #fff;
+    color: #111;
+}
+
+.dialog-hint, .dialog-feedback {
+    font-size: 11px;
+    margin: 6px 0 0;
+}
+
+.dialog-feedback {
+    min-height: 15px;
+    color: #b00000;
+}
+
+.dialog-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.dialog-actions button {
+    min-width: 75px;
+    margin: 0;
+}
+
+.image-viewer {
+    width: min(560px, calc(100vw - 32px));
+}
+
+.viewer-body {
+    padding: 18px;
+    background: #fff;
+    min-height: 260px;
+}
+
+.recovered-image-placeholder {
+    min-height: 230px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    color: #222;
+    border: 1px inset #aaa;
+    background: #f4f4f4;
+    padding: 16px;
+}
+
+.placeholder-picture {
+    font-size: 86px;
+    line-height: 1;
+    color: #5b7f9e;
+    margin-bottom: 12px;
+}
+
+.recovered-image-placeholder p {
+    margin: 8px 0 0;
+    font-size: 13px;
+}
+
+.recovered-image-placeholder .asset-note {
+    color: #777;
+    font-size: 11px;
+}
+
+.notepad-body {
+    min-height: 180px;
+    color: #111;
+    font-size: 13px;
+}
+
+.note-signature {
+    text-align: right;
+    margin-top: 20px;
+}
+
+@media (max-width: 520px) {
+    #main-window {
+        width: calc(100vw - 20px);
+        max-height: 88vh;
+    }
+    .file-grid {
+        gap: 2px;
+    }
+    .file-item {
+        padding: 8px 2px;
+    }
+}
