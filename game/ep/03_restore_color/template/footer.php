@@ -1,108 +1,111 @@
  
 </div>
 <script>
-document.addEventListener('DOMContentLoaded', function () {
-    const byId = (id) => document.getElementById(id);
-    const mainWindow = byId('main-window');
-    const notepadWindow = byId('notepad-window');
-    const desktopGrid = document.querySelector('#main-window .grid');
-    const settings = byId('settings');
-    const documents = byId('my-documents');
-    const settingsIcon = byId('settings_icon');
-    const documentsIcon = byId('my-documents_icon');
-    const userLife = <?= json_encode($userLife ?? 1) ?>;
+(function () {
+    function initWindowControls() {
+        // Use event delegation so controls work even when their window is shown later.
+        document.addEventListener('click', function (event) {
+            const control = event.target.closest('.control-button');
+            if (!control) return;
 
-    function showMainSection(section) {
-        if (!mainWindow) return;
-        mainWindow.style.display = 'flex';
+            const action = control.dataset.windowAction;
+            const targetId = control.dataset.window || (
+                control.id === 'main-close-button' ? 'main-window' :
+                control.id === 'notepad-close-button' ? 'notepad-window' : null
+            );
 
-        if (desktopGrid) desktopGrid.style.display = section === 'computer' ? 'grid' : 'none';
-        if (settings) settings.style.display = section === 'settings' ? 'block' : 'none';
-        if (documents) documents.style.display = section === 'documents' ? 'block' : 'none';
+            if (!action && !targetId && control.id !== 'alert-close-button') return;
 
-        const titles = {
-            computer: 'my-computer-title',
-            settings: 'settings-title',
-            documents: 'my-documents-title'
-        };
-        Object.entries(titles).forEach(([key, id]) => {
-            const title = byId(id);
-            if (title) title.style.display = key === section ? 'block' : 'none';
-        });
-
-        if (section === 'settings' && Number(userLife) > 1) {
-            const puzzle = settings?.querySelector('.container');
-            if (puzzle) puzzle.style.display = 'none';
-            const message = byId('message');
-            if (message) message.textContent = 'Colors have already been restored.';
-        }
-    }
-
-    document.addEventListener('click', function (event) {
-        const action = event.target.closest('[data-window-action]');
-        if (action) {
             event.preventDefault();
-            const target = byId(action.dataset.window);
+            event.stopPropagation();
+
+            if (control.id === 'alert-close-button') {
+                const alert = document.getElementById('alert-box');
+                if (alert) alert.style.display = 'none';
+                return;
+            }
+
+            const target = targetId ? document.getElementById(targetId) : null;
             if (!target) return;
 
-            if (action.dataset.windowAction === 'minimize') {
+            if (action === 'minimize') {
                 target.style.display = 'none';
                 target.classList.remove('is-maximized');
-            } else if (action.dataset.windowAction === 'maximize') {
-                target.classList.toggle('is-maximized');
+                return;
             }
-            return;
+
+            if (action === 'maximize') {
+                const wasMaximized = target.classList.contains('is-maximized');
+                target.classList.toggle('is-maximized', !wasMaximized);
+                if (wasMaximized) {
+                    target.style.position = 'absolute';
+                    target.style.width = '';
+                    target.style.height = '';
+                }
+                return;
+            }
+
+            // Close controls (×)
+            if (control.id === 'main-close-button' || control.id === 'notepad-close-button') {
+                target.style.display = 'none';
+                target.classList.remove('is-maximized');
+            }
+        }, true);
+
+        const ok = document.getElementById('ok-button');
+        if (ok) {
+            ok.addEventListener('click', function (event) {
+                event.preventDefault();
+                const alert = document.getElementById('alert-box');
+                if (alert) alert.style.display = 'none';
+            });
         }
 
-        if (event.target.closest('#icon_my-computer')) {
-            event.preventDefault();
-            showMainSection('computer');
-            return;
+        // Desktop icons and inner sections
+        const mainWindow = document.getElementById('main-window');
+        const notepadWindow = document.getElementById('notepad-window');
+        const grid = document.querySelector('#main-window .grid');
+        const settings = document.getElementById('settings');
+        const docs = document.getElementById('my-documents');
+
+        function openMain(section) {
+            if (!mainWindow) return;
+            mainWindow.style.display = 'flex';
+            if (grid) grid.style.display = section === 'computer' ? 'grid' : 'none';
+            if (settings) settings.style.display = section === 'settings' ? 'block' : 'none';
+            if (docs) docs.style.display = section === 'documents' ? 'block' : 'none';
+            const titleIds = {
+                computer: 'my-computer-title',
+                settings: 'settings-title',
+                documents: 'my-documents-title'
+            };
+            Object.entries(titleIds).forEach(([key, id]) => {
+                const el = document.getElementById(id);
+                if (el) el.style.display = key === section ? 'block' : 'none';
+            });
         }
 
-        if (event.target.closest('#icon_notepad')) {
-            event.preventDefault();
+        document.getElementById('icon_my-computer')?.addEventListener('click', e => {
+            e.preventDefault(); openMain('computer');
+        });
+        document.getElementById('icon_notepad')?.addEventListener('click', e => {
+            e.preventDefault();
             if (notepadWindow) notepadWindow.style.display = 'flex';
-            return;
-        }
+        });
+        document.getElementById('settings_icon')?.addEventListener('click', e => {
+            e.preventDefault(); openMain('settings');
+        });
+        document.getElementById('my-documents_icon')?.addEventListener('click', e => {
+            e.preventDefault(); openMain('documents');
+        });
+    }
 
-        if (event.target.closest('#settings_icon')) {
-            event.preventDefault();
-            showMainSection('settings');
-            return;
-        }
-
-        if (event.target.closest('#my-documents_icon')) {
-            event.preventDefault();
-            showMainSection('documents');
-            return;
-        }
-
-        if (event.target.closest('#main-close-button')) {
-            event.preventDefault();
-            if (mainWindow) {
-                mainWindow.style.display = 'none';
-                mainWindow.classList.remove('is-maximized');
-            }
-            return;
-        }
-
-        if (event.target.closest('#notepad-close-button')) {
-            event.preventDefault();
-            if (notepadWindow) {
-                notepadWindow.style.display = 'none';
-                notepadWindow.classList.remove('is-maximized');
-            }
-            return;
-        }
-
-        if (event.target.closest('#alert-close-button, #ok-button')) {
-            event.preventDefault();
-            const alertBox = byId('alert-box');
-            if (alertBox) alertBox.style.display = 'none';
-        }
-    });
-});
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initWindowControls, { once: true });
+    } else {
+        initWindowControls();
+    }
+})();
 </script>
 <script src="js/restore_colors.js"></script>
 <script src="../../js/draggable.js"></script>
