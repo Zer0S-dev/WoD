@@ -101,8 +101,8 @@
 
     function showRenameDialog(fileId) {
         selectedFileId = fileId;
-        renameInput.value = '';
-        renameInput.placeholder = renameTargets[fileId];
+        renameInput.value = fileId + '.slr';
+        renameInput.placeholder = '';
         renameFeedback.textContent = '';
         renameDialog.hidden = false;
         window.setTimeout(() => renameInput.focus(), 0);
