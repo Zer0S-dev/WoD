@@ -103,12 +103,13 @@ $images = [
         <div class="title-bar">
             <span class="title" id="viewer-title">Image Viewer</span>
             <div class="title-bar-controls">
-                <a href="#" class="control-button" id="viewer-close" aria-label="Close">×</a>
+                <a href="#" class="control-button" data-window-action="minimize" data-window="image-viewer" aria-label="Minimize">_</a>
+                <a href="#" class="control-button" data-window-action="maximize" data-window="image-viewer" aria-label="Maximize">□</a>
+                <a href="#" class="control-button" data-window-action="close" data-window="image-viewer" aria-label="Close">×</a>
             </div>
         </div>
         <div class="viewer-body">
             <img id="viewer-image" src="" alt="Recovered image">
-            <strong id="viewer-filename"></strong>
         </div>
     </div>
 
