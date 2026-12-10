@@ -25,7 +25,7 @@
         <div class="title-bar-controls">
             <label for="minimize" class="control-button">_</label>
             <label for="maximize" class="control-button">□</label>
-            <a href="../index.html" class="control-button">×</a>
+            <a href="../../index.php" class="control-button">×</a>
         </div>
     </div>
     <div class="window-body">

@@ -8,7 +8,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (empty($db_host)) {
         $_SESSION['message'] = "Error: Database host is empty. Please provide a valid host.";
         $_SESSION['message_type'] = 'error';
-        header("Location: index.html");
+        header("Location: ../index.php");
         exit();
     }
 
