@@ -10,6 +10,7 @@ $_SESSION['wod_ep04_files'] = [
 ];
 $_SESSION['wod_ep04_files']['image_03'] = ['renamed' => false, 'opened' => false];
 $_SESSION['wod_ep04_complete'] = false;
+$_SESSION['wod_auto_reconnect'] = true;
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -47,10 +48,10 @@ $_SESSION['wod_ep04_complete'] = false;
     </style>
     <script>
         document.addEventListener('keydown', function () {
-            window.location.href = '../index.php';
+            window.location.href = '../../01_intro/index.php';
         });
         document.addEventListener('click', function () {
-            window.location.href = '../index.php';
+            window.location.href = '../../01_intro/index.php';
         });
     </script>
 </head>
