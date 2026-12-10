@@ -40,7 +40,20 @@ try {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 
-    // Do not silently continue if an older table has an incompatible schema.
+    // Migrate the older Zer0S users table, which did not contain the life field.
+    $userColumns = $pdo->query('SHOW COLUMNS FROM users')->fetchAll(PDO::FETCH_COLUMN);
+
+    if (!in_array('life', $userColumns, true)) {
+        $pdo->exec('ALTER TABLE users ADD COLUMN life INT NOT NULL DEFAULT 1 AFTER username');
+    }
+
+    if (!in_array('created_at', $userColumns, true)) {
+        $pdo->exec(
+            'ALTER TABLE users ADD COLUMN created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP'
+        );
+    }
+
+    // Do not silently continue if an existing table has an incompatible schema.
     $requiredColumns = [
         'users' => ['id', 'username', 'life', 'created_at'],
         'options' => ['id', 's3r', 's3g', 's3b'],
