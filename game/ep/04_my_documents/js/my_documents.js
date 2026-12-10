@@ -143,6 +143,10 @@
             closeDialog(renameDialog);
             selectedFileId = null;
         } catch (error) {
+            if (error.message.startsWith('Incorrect filename.')) {
+                window.location.href = 'controllers/bsod.php';
+                return;
+            }
             renameFeedback.textContent = error.message;
             renameInput.focus();
             renameInput.select();
@@ -168,8 +172,6 @@
     });
 
     function updateProgress(openedCount, complete) {
-        const count = document.getElementById('opened-count');
-        if (count) count.textContent = String(openedCount);
         const completion = document.getElementById('ep04-complete');
         if (completion) completion.hidden = !complete;
     }
