@@ -1,5 +1,8 @@
 <?php
 // Zer0S standalone page. PHP entry point; presentation preserved from the original prototype.
+session_start();
+$autoReconnect = !empty($_SESSION['wod_auto_reconnect']);
+unset($_SESSION['wod_auto_reconnect']);
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -14,7 +17,7 @@
  
 </head>
 <body>
-  <button id="playButton">RECONNECT</button>
+  <button id="playButton" data-auto-reconnect="<?php echo $autoReconnect ? 'true' : 'false'; ?>">RECONNECT</button>
   <audio id="audio" src="audio/56k.mp3" preload="auto"></audio>
   <div id="startingText" style="display:none;">
     Connecting<span id="dots"></span>
