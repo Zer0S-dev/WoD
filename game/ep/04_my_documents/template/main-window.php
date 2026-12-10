@@ -33,7 +33,7 @@ $files = [
             </div>
 
             <p class="documents-instruction">
-                Some files appear to be damaged. Double-click a file to try to open it.
+                Some files appear to be damaged. Click a file to try to open it.
             </p>
 
             <div class="file-grid">
