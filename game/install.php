@@ -1,9 +1,9 @@
 <?php
 /**
- * Zer0S database installer.
+ * Zer0S / World of Doudindon database installer.
  *
- * Creates only the tables used by the current game. The database itself must
- * already exist and the configured MySQL user must have CREATE/ALTER rights.
+ * Creates only wod_-prefixed tables. The database itself must already exist
+ * and the configured MySQL user must have CREATE/ALTER rights.
  * Safe to run more than once: existing data is not deleted or overwritten.
  */
 
@@ -19,9 +19,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
 
 try {
     $pdo = get_pdo_connection();
+    $usersTable = DB_TABLE_PREFIX . 'users';
+    $optionsTable = DB_TABLE_PREFIX . 'options';
 
     $pdo->exec("
-        CREATE TABLE IF NOT EXISTS users (
+        CREATE TABLE IF NOT EXISTS `{$usersTable}` (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT,
             username VARCHAR(255) NOT NULL,
             life INT NOT NULL DEFAULT 1,
@@ -31,7 +33,7 @@ try {
     ");
 
     $pdo->exec("
-        CREATE TABLE IF NOT EXISTS options (
+        CREATE TABLE IF NOT EXISTS `{$optionsTable}` (
             id INT UNSIGNED NOT NULL AUTO_INCREMENT,
             s3r SMALLINT UNSIGNED NOT NULL DEFAULT 255,
             s3g SMALLINT UNSIGNED NOT NULL DEFAULT 255,
@@ -40,23 +42,23 @@ try {
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
     ");
 
-    // Migrate the older Zer0S users table, which did not contain the life field.
-    $userColumns = $pdo->query('SHOW COLUMNS FROM users')->fetchAll(PDO::FETCH_COLUMN);
+    // Migrate the older game table only if it already has the wod_ namespace.
+    // Generic "users" and "options" tables are deliberately left untouched.
+    $userColumns = $pdo->query("SHOW COLUMNS FROM `{$usersTable}`")->fetchAll(PDO::FETCH_COLUMN);
 
     if (!in_array('life', $userColumns, true)) {
-        $pdo->exec('ALTER TABLE users ADD COLUMN life INT NOT NULL DEFAULT 1 AFTER username');
+        $pdo->exec("ALTER TABLE `{$usersTable}` ADD COLUMN life INT NOT NULL DEFAULT 1 AFTER username");
     }
 
     if (!in_array('created_at', $userColumns, true)) {
         $pdo->exec(
-            'ALTER TABLE users ADD COLUMN created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP'
+            "ALTER TABLE `{$usersTable}` ADD COLUMN created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP"
         );
     }
 
-    // Do not silently continue if an existing table has an incompatible schema.
     $requiredColumns = [
-        'users' => ['id', 'username', 'life', 'created_at'],
-        'options' => ['id', 's3r', 's3g', 's3b'],
+        $usersTable => ['id', 'username', 'life', 'created_at'],
+        $optionsTable => ['id', 's3r', 's3g', 's3b'],
     ];
 
     foreach ($requiredColumns as $table => $required) {
@@ -71,11 +73,11 @@ try {
         }
     }
 
-    $optionCount = (int) $pdo->query('SELECT COUNT(*) FROM options')->fetchColumn();
+    $optionCount = (int) $pdo->query("SELECT COUNT(*) FROM `{$optionsTable}`")->fetchColumn();
 
     if ($optionCount === 0) {
         $statement = $pdo->prepare(
-            'INSERT INTO options (s3r, s3g, s3b) VALUES (:red, :green, :blue)'
+            "INSERT INTO `{$optionsTable}` (s3r, s3g, s3b) VALUES (:red, :green, :blue)"
         );
         $statement->execute([
             ':red' => 255,
@@ -86,8 +88,9 @@ try {
 
     echo '<!doctype html><html lang="fr"><meta charset="utf-8"><title>Zer0S - Installation</title>';
     echo '<body><h1>Installation Zer0S terminée</h1>';
-    echo '<p>Les tables <code>users</code> et <code>options</code> sont prêtes.</p>';
-    echo '<p>Aucune donnée existante n’a été supprimée.</p>';
+    echo '<p>Les tables <code>' . htmlspecialchars($usersTable, ENT_QUOTES, 'UTF-8') .
+         '</code> et <code>' . htmlspecialchars($optionsTable, ENT_QUOTES, 'UTF-8') . '</code> sont prêtes.</p>';
+    echo '<p>Aucune table générique ni donnée existante n’a été modifiée.</p>';
     echo '<p><a href="ep/02_restore_db/index.php">Continuer vers Zer0S</a></p>';
     echo '</body></html>';
 
