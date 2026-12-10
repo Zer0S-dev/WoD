@@ -1,53 +1,40 @@
 <?php
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
-include('../../../config.php');
+require_once '../../../config.php';
 
-// Fetch RGB values from the database
-function get_rgb_values() {
+header('Content-Type: application/json; charset=utf-8');
+
+try {
     $conn = get_db_connection();
-    $sql = "SELECT s3r, s3g, s3b FROM options LIMIT 1"; // Assuming there's only one row for the RGB values
-    $result = $conn->query($sql);
+    $optionsTable = DB_TABLE_PREFIX . 'options';
+    $usersTable = DB_TABLE_PREFIX . 'users';
 
-    if ($result->num_rows > 0) {
-        $row = $result->fetch_assoc();
-        return $row;
+    if (isset($_GET['update']) && $_GET['update'] === 'true') {
+        // Legacy progression behavior retained for now; per-player progression
+        // and a POST/CSRF-protected endpoint are the next audit item.
+        $stmt = $conn->prepare("UPDATE `{$usersTable}` SET life = 2");
+        $stmt->execute();
+        echo json_encode(['success' => 'Life updated successfully.']);
     } else {
-        return null;
-    }
-}
+        $result = $conn->query(
+            "SELECT s3r, s3g, s3b FROM `{$optionsTable}` ORDER BY id ASC LIMIT 1"
+        );
 
-// Update the "life" value for all users
-function update_user_life() {
-    $conn = get_db_connection();
-    $sql = "UPDATE users SET life = 2"; // Update the life value for all users
-    if ($conn->query($sql) === TRUE) {
-        return true;
-    } else {
-        return false;
+        if ($result->num_rows > 0) {
+            $rgb = $result->fetch_assoc();
+            echo json_encode([
+                'red' => (int) $rgb['s3r'],
+                'green' => (int) $rgb['s3g'],
+                'blue' => (int) $rgb['s3b'],
+            ]);
+        } else {
+            http_response_code(404);
+            echo json_encode(['error' => 'RGB values not found.']);
+        }
     }
-}
 
-// Handling GET requests
-header('Content-Type: application/json');
-if (isset($_GET['update']) && $_GET['update'] === 'true') {
-    // Perform update for all users
-    if (update_user_life()) {
-        echo json_encode(['success' => 'Life updated successfully for all users.']);
-    } else {
-        echo json_encode(['error' => 'Failed to update life value.']);
-    }
-} else {
-    // Fetch and return the RGB values
-    $rgb_values = get_rgb_values();
-    if ($rgb_values) {
-        echo json_encode([
-            'red' => $rgb_values['s3r'],
-            'green' => $rgb_values['s3g'],
-            'blue' => $rgb_values['s3b']
-        ]);
-    } else {
-        echo json_encode(['error' => 'RGB values not found.']);
-    }
+    $conn->close();
+} catch (Throwable $exception) {
+    error_log('[Zer0S colors] ' . $exception->getMessage());
+    http_response_code(500);
+    echo json_encode(['error' => 'Database operation failed.']);
 }
-?>
