@@ -1,3 +1,6 @@
+<?php
+// Zer0S standalone page. PHP entry point; presentation preserved from the original prototype.
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -106,12 +109,12 @@
     <div class="title-bar">
         <span class="title">SYSTEM ERROR</span>
         <div class="title-bar-controls">
-            <a href="../02_restore_db/check.html" class="control-button">×</a>
+            <a href="../02_restore_db/check.php" class="control-button">×</a>
         </div>
     </div>
     <p class="message error">ERROR: Zer0S Corrupted. Click OK to continue.</P>
         <form method="POST">
-            <a href="../02_restore_db/check.html" class="button">OK</a>
+            <a href="../02_restore_db/check.php" class="button">OK</a>
         </form>
     </div>
 </div>

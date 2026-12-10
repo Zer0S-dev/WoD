@@ -40,7 +40,7 @@ document.getElementById('done-button').addEventListener('click', function() {
                     document.getElementById('countdown').innerText = countdown + ' seconds';
                     if (countdown <= 0) {
                         clearInterval(interval);
-                        window.location.href = 'controllers/bsod.html'; // Redirect to bsod.php
+                        window.location.href = 'controllers/bsod.php'; // Redirect to bsod.php
                     }
                 }, 1000);
             }

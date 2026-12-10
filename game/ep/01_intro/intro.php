@@ -1,3 +1,6 @@
+<?php
+// Zer0S standalone page. PHP entry point; presentation preserved from the original prototype.
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

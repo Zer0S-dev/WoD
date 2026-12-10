@@ -1,3 +1,6 @@
+<?php
+// Zer0S standalone page. PHP entry point; presentation preserved from the original prototype.
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -13,7 +16,7 @@
             
             var timeout = setTimeout(function() {
                 
-                window.location.href = 'index.html';
+                window.location.href = 'index.php';
             }, 5000);  // 5000ms = 5 seconds
 
             
@@ -29,7 +32,7 @@
             
             xhr.onerror = function() {
              
-                window.location.href = 'controllers/bsod.html';
+                window.location.href = 'controllers/bsod.php';
             };
 
             

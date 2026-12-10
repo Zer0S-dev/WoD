@@ -1,3 +1,6 @@
+<?php
+// Zer0S standalone page. PHP entry point; presentation preserved from the original prototype.
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -54,7 +57,7 @@
     </style>
     <script>
        document.addEventListener('keydown', function() {
-           window.location.href = '../intro.php'; // Redirect to index.html on key press
+           window.location.href = 'index.php'; // Redirect to index.php on key press
        });
    </script>
 </head>
