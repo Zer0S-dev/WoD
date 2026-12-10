@@ -91,7 +91,7 @@ try {
     echo '<p>Les tables <code>' . htmlspecialchars($usersTable, ENT_QUOTES, 'UTF-8') .
          '</code> et <code>' . htmlspecialchars($optionsTable, ENT_QUOTES, 'UTF-8') . '</code> sont prêtes.</p>';
     echo '<p>Aucune table générique ni donnée existante n’a été modifiée.</p>';
-    echo '<p><a href="ep/02_restore_db/index.php">Continuer vers Zer0S</a></p>';
+    echo '<p><a href="index.php">Continuer vers Zer0S</a></p>';
     echo '</body></html>';
 
 } catch (Throwable $exception) {
