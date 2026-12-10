@@ -1,18 +1,21 @@
 <?php include('header.php'); ?>
 <?php
-if (file_exists('config.php')) {
-    include('config.php');
+require_once __DIR__ . '/config.php';
+
+try {
     $conn = get_db_connection();
-    $result = $conn->query("SELECT id FROM users LIMIT 1");
+    $usersTable = DB_TABLE_PREFIX . 'users';
+    $result = $conn->query("SELECT id FROM `{$usersTable}` LIMIT 1");
+
     if ($result && $result->num_rows > 0) {
-        // If any user ID exists, include content.php
         include('content.php');
     } else {
-        // If no user ID exists, include installer.php
         include('user.php');
     }
-} else {
-    // If config.php doesn't exist, show installer.php
+
+    $conn->close();
+} catch (Throwable $exception) {
+    error_log('[Zer0S legacy episode] ' . $exception->getMessage());
     include('installer.php');
 }
 ?>
