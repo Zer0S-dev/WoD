@@ -25,9 +25,13 @@ if (!defined('DB_PASSWORD')) {
     define('DB_PASSWORD', $passwordFromEnvironment !== false ? $passwordFromEnvironment : '');
 }
 
-/**
- * MySQLi connection retained for the legacy episode controllers.
- */
+// All game-owned tables use this namespace to avoid collisions with WordPress
+// or other applications sharing the same MySQL database.
+if (!defined('DB_TABLE_PREFIX')) {
+    define('DB_TABLE_PREFIX', 'wod_');
+}
+
+/** MySQLi connection retained for legacy episode controllers. */
 function get_db_connection(): mysqli
 {
     mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
@@ -38,9 +42,7 @@ function get_db_connection(): mysqli
     return $connection;
 }
 
-/**
- * PDO connection used by the episode views and installation script.
- */
+/** PDO connection used by the installer and newer game code. */
 function get_pdo_connection(): PDO
 {
     static $connection = null;
