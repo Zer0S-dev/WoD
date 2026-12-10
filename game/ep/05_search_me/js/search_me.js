@@ -14,7 +14,6 @@
     const documentsTitle = document.getElementById('documents-title');
     const viewer = document.getElementById('image-viewer');
     const viewerImage = document.getElementById('viewer-image');
-    const viewerFilename = document.getElementById('viewer-filename');
 
     function showWindow(element) {
         if (!element) return;
@@ -49,12 +48,11 @@
         file.addEventListener('click', () => {
             const id = file.dataset.fileId;
             viewerImage.src = '../../img/' + id + '.png';
-            viewerFilename.textContent = file.querySelector('.file-name')?.textContent || '';
+            document.getElementById('viewer-title').textContent = file.querySelector('.file-name')?.textContent || 'Image Viewer';
             viewer.hidden = false;
             showWindow(viewer);
         });
     });
-    document.getElementById('viewer-close')?.addEventListener('click', event => { event.preventDefault(); viewer.hidden = true; });
     document.addEventListener('click', event => {
         const control = event.target.closest('.control-button');
         if (!control) return;
