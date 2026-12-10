@@ -20,7 +20,15 @@
     let selectedFileId = null;
 
     function showWindow(element) {
-        if (element) element.style.display = 'flex';
+        if (!element) return;
+        element.style.display = 'flex';
+        // Windows start centered; after that the shared draggable script can move them.
+        if (element.dataset.ep04Positioned !== 'true') {
+            element.style.transform = 'none';
+            element.style.left = Math.max(0, (window.innerWidth - element.offsetWidth) / 2) + 'px';
+            element.style.top = Math.max(0, (window.innerHeight - element.offsetHeight) / 2) + 'px';
+            element.dataset.ep04Positioned = 'true';
+        }
     }
 
     function closeDialog(element) {
