@@ -55,9 +55,24 @@ if ($action === 'rename') {
 
     $_SESSION['wod_ep04_files'][$fileId]['renamed'] = true;
 
+    $renamedCount = 0;
+    foreach ($_SESSION['wod_ep04_files'] as $state) {
+        if (!empty($state['renamed'])) {
+            $renamedCount++;
+        }
+    }
+
+    // Episode 04 is complete as soon as all three filenames are repaired.
+    $complete = $renamedCount === count($expectedNames);
+    if ($complete) {
+        $_SESSION['wod_ep04_complete'] = true;
+    }
+
     respond(200, [
         'success' => true,
-        'filename' => $expectedNames[$fileId]
+        'filename' => $expectedNames[$fileId],
+        'renamed_count' => $renamedCount,
+        'complete' => $complete
     ]);
 }
 
