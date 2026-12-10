@@ -77,6 +77,7 @@ function makeDraggable(windowId) {
 function initializeDraggableWindows() {
   makeDraggable('notepad-window');
   makeDraggable('main-window');
+  makeDraggable('image-viewer');
 }
 
 if (document.readyState === 'loading') {
