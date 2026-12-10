@@ -136,6 +136,8 @@
             const file = document.querySelector('.file-item[data-file-id="' + selectedFileId + '"]');
             if (file) {
                 file.dataset.renamed = 'true';
+                const icon = file.querySelector('.file-icon-image');
+                if (icon) icon.src = '../../img/' + selectedFileId + '.png';
                 const name = file.querySelector('.file-name');
                 if (name) name.textContent = data.filename;
                 file.setAttribute('aria-label', 'Open ' + data.filename);
