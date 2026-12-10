@@ -32,8 +32,6 @@ try {
     )->fetchColumn();
 
     if (!$optionsExists) {
-        // The central installer normally creates this table. Keep this
-        // defensive path for installations upgraded from an older version.
         $pdo->exec("
             CREATE TABLE `{$optionsTable}` (
                 id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
@@ -48,16 +46,14 @@ try {
     }
 
     echo '
-    <input type="checkbox" id="minimize" class="toggle-input">
-    <input type="checkbox" id="maximize" class="toggle-input">
     <div class="window" id="main-window">
       <div class="title-bar">
         <span class="title" id="my-computer-title" style="display:none;">My Computer</span>
         <span class="title" id="settings-title" style="display:none;">Settings</span>
         <span class="title" id="my-documents-title" style="display:none;">My Documents</span>
         <div class="title-bar-controls">
-          <label for="minimize" class="control-button">_</label>
-          <label for="maximize" class="control-button">□</label>
+          <a href="#" class="control-button" data-window-action="minimize" data-window="main-window" aria-label="Réduire">_</a>
+          <a href="#" class="control-button" data-window-action="maximize" data-window="main-window" aria-label="Agrandir">□</a>
           <a href="#" id="main-close-button" class="control-button">×</a>
         </div>
       </div>
