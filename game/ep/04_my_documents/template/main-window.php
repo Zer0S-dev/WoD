@@ -59,6 +59,7 @@ $files = [
             <div class="ep04-complete" id="ep04-complete" <?= !array_reduce($ep04Files, static fn($ok, $f) => $ok && !empty($f['opened']), true) ? 'hidden' : '' ?>>
                 <strong>File recovery complete.</strong>
                 <p>All three images have been recovered and opened. New system data has been indexed.</p>
+                <a class="ep04-continue" href="../05_search_me/index.php">Continue</a>
             </div>
         </div>
     </div>
