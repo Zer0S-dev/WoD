@@ -144,6 +144,11 @@
             }
             closeDialog(renameDialog);
             selectedFileId = null;
+            if (data.complete) {
+                window.setTimeout(() => {
+                    window.location.href = '../05_search_me/index.php';
+                }, 900);
+            }
         } catch (error) {
             if (error.message.startsWith('Incorrect filename.')) {
                 window.location.href = 'controllers/bsod.php';
