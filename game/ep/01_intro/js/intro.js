@@ -16,6 +16,8 @@ document.addEventListener('DOMContentLoaded', function() {
     var desktop = document.getElementById('desktop');
     var startingText = document.getElementById('startingText');
     var zerologo = document.getElementById('zerologo');
+    var reconnectButton = document.getElementById('playButton');
+    var isAutoReconnect = reconnectButton && reconnectButton.dataset.autoReconnect === 'true';
 
     function finishBootSequence() {
         var introAudio = new Audio('audio/intro.mp3');
@@ -37,16 +39,15 @@ document.addEventListener('DOMContentLoaded', function() {
                     clearInterval(fadeOutEffect);
                     zerologo.style.display = 'none';
                     var messageBox = document.getElementById("message-box");
-                    setTimeout(function() {
-
-            messageBox.style.display = 'block'; 
-
-             
-            var popupSound = new Audio('../../audio/popup.mp3');
-            popupSound.play().catch(function(error) {
-                console.error('Error playing popup sound:', error);
-            });
-        }, 10000);
+                    if (!isAutoReconnect) {
+                        setTimeout(function() {
+                            messageBox.style.display = 'block';
+                            var popupSound = new Audio('../../audio/popup.mp3');
+                            popupSound.play().catch(function(error) {
+                                console.error('Error playing popup sound:', error);
+                            });
+                        }, 10000);
+                    }
 
                     // Show the desktop and apply fade-in effect
                     desktop.style.display = 'block';
@@ -56,6 +57,9 @@ document.addEventListener('DOMContentLoaded', function() {
                             desktop.style.opacity = parseFloat(desktop.style.opacity) + 0.1;
                         } else {
                             clearInterval(fadeInEffect);
+                            if (isAutoReconnect) {
+                                window.location.href = '../04_my_documents/index.php';
+                            }
                         }
                     }, 500);
                 }
@@ -65,8 +69,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
     audio.addEventListener('ended', finishBootSequence);
 
-    var playButton = document.getElementById('playButton');
-    if (playButton && playButton.dataset.autoReconnect === 'true') {
+    var playButton = reconnectButton;
+    if (isAutoReconnect) {
         window.setTimeout(function() { playButton.click(); }, 500);
     }
 });
