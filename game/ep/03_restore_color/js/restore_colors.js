@@ -18,15 +18,29 @@ document.getElementById('done-button').addEventListener('click', function() {
                 document.body.style.filter = 'grayscale(0)';
                 document.getElementById('message').innerText = 'Colors calibrated successfully!';
 
-                // Trigger the update of life value for all users
+                // Save the completed color-repair step before entering EP04.
                 fetch('controllers/validate_colors.php?update=true')
-                    .then(response => response.json())
+                    .then(response => {
+                        if (!response.ok) {
+                            throw new Error('Could not save episode progress.');
+                        }
+                        return response.json();
+                    })
                     .then(updateData => {
                         if (updateData.success) {
-                            console.log(updateData.success);
+                            // Keep the success message visible briefly, then continue.
+                            window.setTimeout(function () {
+                                window.location.href = '../04_my_documents/index.php';
+                            }, 1800);
                         } else {
-                            console.log(updateData.error);
+                            document.getElementById('message').innerText =
+                                updateData.error || 'Colors restored, but progress could not be saved.';
                         }
+                    })
+                    .catch(error => {
+                        console.error(error);
+                        document.getElementById('message').innerText =
+                            'Colors restored, but progress could not be saved. Please try again.';
                     });
 
             } else {
