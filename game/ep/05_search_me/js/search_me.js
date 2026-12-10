@@ -66,6 +66,12 @@
         }
     });
 
+    function closeAllWindows() {
+        [mainWindow, notepadWindow, viewer].forEach(element => {
+            if (element) element.style.display = 'none';
+        });
+    }
+
     let pressCount = 0;
     let resetTimer = null;
     function resetSequence() {
@@ -91,6 +97,7 @@
         event.preventDefault();
         pressCount++;
         if (pressCount === 1) {
+            closeAllWindows();
             startSequenceTimer();
         } else if (pressCount === 2) {
             blackout.classList.add('active');
