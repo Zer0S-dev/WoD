@@ -1,17 +1,10 @@
 function makeDraggable(windowId) {
   const dragElement = document.getElementById(windowId);
 
-  // Some pages do not contain every game window.
-  if (!dragElement) {
-    return;
-  }
+  if (!dragElement) return;
 
   const titleBar = dragElement.querySelector('.title-bar');
-
-  // A window without a title bar cannot be dragged.
-  if (!titleBar) {
-    return;
-  }
+  if (!titleBar) return;
 
   let isPointerDown = false;
   let offsetX = 0;
@@ -20,23 +13,25 @@ function makeDraggable(windowId) {
   dragElement.style.position = 'absolute';
 
   titleBar.addEventListener('pointerdown', function (event) {
-    // Only respond to the primary mouse button; touch and pen are supported.
-    if (event.pointerType === 'mouse' && event.button !== 0) {
+    // Window controls must receive their own click; never start dragging from them.
+    if (event.target.closest('.title-bar-controls, .control-button, button, a, input, select, textarea')) {
       return;
     }
+
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
 
     isPointerDown = true;
     offsetX = event.clientX - dragElement.offsetLeft;
     offsetY = event.clientY - dragElement.offsetTop;
 
-    titleBar.setPointerCapture?.(event.pointerId);
+    if (titleBar.setPointerCapture) {
+      titleBar.setPointerCapture(event.pointerId);
+    }
     event.preventDefault();
   });
 
   titleBar.addEventListener('pointermove', function (event) {
-    if (!isPointerDown) {
-      return;
-    }
+    if (!isPointerDown) return;
 
     let newX = event.clientX - offsetX;
     let newY = event.clientY - offsetY;
@@ -59,15 +54,11 @@ function makeDraggable(windowId) {
   titleBar.addEventListener('pointercancel', stopDrag);
   titleBar.addEventListener('lostpointercapture', stopDrag);
 
-  // Center the window once the page has loaded, without replacing window.onload.
   function centerWindow() {
     const windowWidth = dragElement.offsetWidth;
     const windowHeight = dragElement.offsetHeight;
 
-    // Hidden windows have no measurable dimensions; leave their position alone.
-    if (windowWidth === 0 || windowHeight === 0) {
-      return;
-    }
+    if (windowWidth === 0 || windowHeight === 0) return;
 
     const left = Math.max(0, (window.innerWidth - windowWidth) / 2);
     const top = Math.max(0, (window.innerHeight - windowHeight) / 2);
@@ -83,7 +74,6 @@ function makeDraggable(windowId) {
   }
 }
 
-// Initialize only the windows present on the current page.
 function initializeDraggableWindows() {
   makeDraggable('notepad-window');
   makeDraggable('main-window');
