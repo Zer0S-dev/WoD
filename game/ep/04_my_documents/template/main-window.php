@@ -45,7 +45,12 @@ $files = [
                         data-opened="<?= $state['opened'] ? 'true' : 'false' ?>"
                         aria-label="Open <?= htmlspecialchars($filename, ENT_QUOTES, 'UTF-8') ?>"
                     >
-                        <span class="image-file-icon" aria-hidden="true"><span>JPG</span></span>
+                        <img
+                            class="file-icon-image"
+                            src="../../img/<?= $state['renamed'] ? htmlspecialchars($id, ENT_QUOTES, 'UTF-8') . '.png' : 'corrupted.png' ?>"
+                            alt=""
+                            aria-hidden="true"
+                        >
                         <span class="file-name"><?= htmlspecialchars($filename, ENT_QUOTES, 'UTF-8') ?></span>
                     </button>
                 <?php endforeach; ?>
