@@ -32,10 +32,6 @@ $files = [
                 <span> C:\\My Documents</span>
             </div>
 
-            <p class="documents-instruction">
-                Some files appear to be damaged. Click a file to try to open it.
-            </p>
-
             <div class="file-grid">
                 <?php foreach ($files as $id => $baseName):
                     $state = $ep04Files[$id] ?? ['renamed' => false, 'opened' => false];
@@ -53,10 +49,6 @@ $files = [
                         <span class="file-name"><?= htmlspecialchars($filename, ENT_QUOTES, 'UTF-8') ?></span>
                     </button>
                 <?php endforeach; ?>
-            </div>
-
-            <div class="documents-status" id="documents-status">
-                <span id="opened-count"><?= count(array_filter($ep04Files, static fn($f) => !empty($f['opened']))) ?></span> / 3 images recovered
             </div>
 
             <div class="ep04-complete" id="ep04-complete" <?= !array_reduce($ep04Files, static fn($ok, $f) => $ok && !empty($f['opened']), true) ? 'hidden' : '' ?>>
