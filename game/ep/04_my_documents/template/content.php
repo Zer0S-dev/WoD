@@ -44,7 +44,7 @@
             <span class="dialog-error-icon" aria-hidden="true">!</span>
             <p id="rename-message">The selected file cannot be opened. The file extension may be corrupted.<br><br>Would you like to rename this file?</p>
         </div>
-        <label for="new-filename">Enter the correct filename:</label>
+        <label for="new-filename">Enter a new filename:</label>
         <input type="text" id="new-filename" autocomplete="off" spellcheck="false">
         <p class="dialog-feedback" id="rename-feedback" aria-live="polite"></p>
         <div class="dialog-actions">
