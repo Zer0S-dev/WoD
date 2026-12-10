@@ -8,6 +8,7 @@ document.addEventListener('DOMContentLoaded', function() {
         var audio = document.getElementById('audio');
         audio.play().catch(function(error) {
             console.error('Error playing audio:', error);
+            if (playButton.dataset.autoReconnect === 'true') finishBootSequence();
         });
     });
 
@@ -16,7 +17,7 @@ document.addEventListener('DOMContentLoaded', function() {
     var startingText = document.getElementById('startingText');
     var zerologo = document.getElementById('zerologo');
 
-    audio.addEventListener('ended', function() {
+    function finishBootSequence() {
         var introAudio = new Audio('audio/intro.mp3');
         introAudio.play().catch(function(error) {
             console.error('Error playing intro audio:', error);
@@ -60,7 +61,12 @@ document.addEventListener('DOMContentLoaded', function() {
                 }
             }, 100);
         }, 3000);
+    }
 
+    audio.addEventListener('ended', finishBootSequence);
 
-    });
+    var playButton = document.getElementById('playButton');
+    if (playButton && playButton.dataset.autoReconnect === 'true') {
+        window.setTimeout(function() { playButton.click(); }, 500);
+    }
 });
