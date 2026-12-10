@@ -42,7 +42,7 @@
     <div class="dialog-body">
         <div class="dialog-message">
             <span class="dialog-error-icon" aria-hidden="true">!</span>
-            <p id="rename-message">The selected file cannot be opened. The file extension may be corrupted.<br><br>Would you like to rename this file?</p>
+            <p id="rename-message">The selected file cannot be opened. The file may be corrupted.<br><br>Would you like to rename this file?</p>
         </div>
         <label for="new-filename">Enter a new filename:</label>
         <input type="text" id="new-filename" autocomplete="off" spellcheck="false">
