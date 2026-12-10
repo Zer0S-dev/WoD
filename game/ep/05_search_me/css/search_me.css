@@ -25,6 +25,7 @@ html, body { min-height: 100%; }
 }
 .system-dialog[hidden], #documents-view[hidden] { display:none !important; }
 .image-viewer { width:min(760px,calc(100vw - 32px)); }
+.image-viewer > .title-bar { cursor:move; user-select:none; touch-action:none; }
 .image-viewer.is-maximized { position:fixed; inset:0; width:100vw; height:100vh; max-width:none; transform:none !important; box-sizing:border-box; display:flex; flex-direction:column; }
 .image-viewer.is-maximized .viewer-body { flex:1; min-height:0; }
 .viewer-body { padding:14px; background:#c0c0c0; min-height:220px; display:flex; align-items:center; justify-content:center; overflow:auto; }
