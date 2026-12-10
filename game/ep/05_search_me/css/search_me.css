@@ -19,7 +19,7 @@ html, body { min-height: 100%; }
 .file-icon-image { display:block; width:64px; height:64px; object-fit:contain; }
 .file-name { font-size:12px; text-align:center; color:#111; }
 .system-dialog {
-    position:fixed; z-index:2000; width:min(620px,calc(100vw - 32px)); left:50%; top:50%;
+    position:fixed; z-index:2000; display:flex; flex-direction:column; width:min(620px,calc(100vw - 32px)); left:50%; top:50%;
     transform:translate(-50%,-50%); background:#c0c0c0; border:2px solid;
     border-color:#fff #555 #555 #fff; box-shadow:5px 5px 0 rgb(0 0 0 / 35%);
 }
