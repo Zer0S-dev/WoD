@@ -1,63 +1,96 @@
 function makeDraggable(windowId) {
   const dragElement = document.getElementById(windowId);
-  const titleBar = dragElement.querySelector('.title-bar');
-  let isMouseDown = false;
-  let offsetX = 0, offsetY = 0;
 
-  // Ensure the window has a starting position
+  // Some pages do not contain every game window.
+  if (!dragElement) {
+    return;
+  }
+
+  const titleBar = dragElement.querySelector('.title-bar');
+
+  // A window without a title bar cannot be dragged.
+  if (!titleBar) {
+    return;
+  }
+
+  let isPointerDown = false;
+  let offsetX = 0;
+  let offsetY = 0;
+
   dragElement.style.position = 'absolute';
 
-  titleBar.addEventListener('mousedown', function(e) {
-    isMouseDown = true;
-    offsetX = e.clientX - dragElement.offsetLeft;
-    offsetY = e.clientY - dragElement.offsetTop;
-    
-    document.addEventListener('mousemove', drag);
-    document.addEventListener('mouseup', stopDrag);
+  titleBar.addEventListener('pointerdown', function (event) {
+    // Only respond to the primary mouse button; touch and pen are supported.
+    if (event.pointerType === 'mouse' && event.button !== 0) {
+      return;
+    }
+
+    isPointerDown = true;
+    offsetX = event.clientX - dragElement.offsetLeft;
+    offsetY = event.clientY - dragElement.offsetTop;
+
+    titleBar.setPointerCapture?.(event.pointerId);
+    event.preventDefault();
   });
 
-  function drag(e) {
-    if (isMouseDown) {
-      // Ensure the window is within bounds of the viewport
-      let newX = e.clientX - offsetX;
-      let newY = e.clientY - offsetY;
-
-      // Boundary checks to prevent the window from going off-screen
-      const viewportWidth = window.innerWidth;
-      const viewportHeight = window.innerHeight;
-      const windowWidth = dragElement.offsetWidth;
-      const windowHeight = dragElement.offsetHeight;
-
-      newX = Math.min(Math.max(newX, 0), viewportWidth - windowWidth);
-      newY = Math.min(Math.max(newY, 0), viewportHeight - windowHeight);
-
-      dragElement.style.left = `${newX}px`;
-      dragElement.style.top = `${newY}px`;
+  titleBar.addEventListener('pointermove', function (event) {
+    if (!isPointerDown) {
+      return;
     }
-  }
+
+    let newX = event.clientX - offsetX;
+    let newY = event.clientY - offsetY;
+
+    const maxX = Math.max(0, window.innerWidth - dragElement.offsetWidth);
+    const maxY = Math.max(0, window.innerHeight - dragElement.offsetHeight);
+
+    newX = Math.min(Math.max(newX, 0), maxX);
+    newY = Math.min(Math.max(newY, 0), maxY);
+
+    dragElement.style.left = `${newX}px`;
+    dragElement.style.top = `${newY}px`;
+  });
 
   function stopDrag() {
-    isMouseDown = false;
-    document.removeEventListener('mousemove', drag);
-    document.removeEventListener('mouseup', stopDrag);
+    isPointerDown = false;
   }
 
-  // Center the window on initial load
-  window.onload = function() {
+  titleBar.addEventListener('pointerup', stopDrag);
+  titleBar.addEventListener('pointercancel', stopDrag);
+  titleBar.addEventListener('lostpointercapture', stopDrag);
+
+  // Center the window once the page has loaded, without replacing window.onload.
+  function centerWindow() {
     const windowWidth = dragElement.offsetWidth;
     const windowHeight = dragElement.offsetHeight;
 
-    const viewportWidth = window.innerWidth;
-    const viewportHeight = window.innerHeight;
+    // Hidden windows have no measurable dimensions; leave their position alone.
+    if (windowWidth === 0 || windowHeight === 0) {
+      return;
+    }
 
-    const left = (viewportWidth - windowWidth) / 2;
-    const top = (viewportHeight - windowHeight) / 2;
+    const left = Math.max(0, (window.innerWidth - windowWidth) / 2);
+    const top = Math.max(0, (window.innerHeight - windowHeight) / 2);
 
     dragElement.style.left = `${left}px`;
     dragElement.style.top = `${top}px`;
-  };
+  }
+
+  if (document.readyState === 'complete') {
+    centerWindow();
+  } else {
+    window.addEventListener('load', centerWindow, { once: true });
+  }
 }
 
-// Call the makeDraggable function for your windows
-makeDraggable("notepad-window");
-makeDraggable("main-window");
+// Initialize only the windows present on the current page.
+function initializeDraggableWindows() {
+  makeDraggable('notepad-window');
+  makeDraggable('main-window');
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initializeDraggableWindows, { once: true });
+} else {
+  initializeDraggableWindows();
+}
