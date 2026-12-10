@@ -1,0 +1,243 @@
+/*CREDITS*/
+@font-face {
+  font-family: 'windows-font';
+  src: url('../fonts/windows-font.woff2') format('woff2'),
+  url('../font/windows-font.woff') format('woff');
+  font-weight: normal;
+  font-style: normal;
+}
+body {
+  font-family: 'windows-font', sans-serif;
+  margin: 0;
+  padding: 0;
+  background: #0d0d1f;
+  color: #fff;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+
+a.github_link {
+  padding: 5px;
+  opacity: 50%;
+  text-decoration: none;
+  color: #000;
+  background: #fff;
+}
+a.github_link:hover {
+  color: #fff;
+}
+ #sound-warning {
+      display: none; /* Hidden by default */
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 0, 0, 0.9); /* Red background for visibility */
+      color: white;
+      padding: 10px 20px;
+      border-radius: 5px;
+      font-size: 16px;
+      z-index: 9999;
+    }
+.credits_container {
+  display: flex;
+  width: 100%;
+  height: 100%;
+
+}
+
+.credits_text-container {
+  width: 50%;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+span.zero {
+  width: 80%;
+  display: block;
+  font-size: 0.2rem;
+}
+.scrolling-text {
+  position: absolute;
+  bottom: -75%;
+  width: 90%;
+  text-align: left;
+  animation: scrollUp 60s linear infinite;
+}
+
+.gradient-overlay {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  background: linear-gradient(to top, #0d0d1f 0%, transparent 15%, transparent 85%, #0d0d1f 100%);
+}
+
+@keyframes scrollUp {
+  from {
+    bottom: -75%;
+  }
+  to {
+    bottom: 100%;
+  }
+}
+/*WINDOW STYLE*/
+.window {
+  width: 90%;
+  max-width: 600px;
+  box-shadow: 5px 5px 0px rgb(0, 0, 0, 0.2);
+  transition: transform 0.3s, visibility 0.3s;
+  flex-direction: column;
+  background: #C0C0C0;
+  border-width: 1px;
+  border-color: #FFFFFF #808080 #808080 #FFFFFF;
+  border-style: solid;
+  margin-right: 25px;
+  height: 360px;
+  z-index: 9;
+  top: 250px;
+  position: relative;
+}
+.window-body {
+  background-color: #FFF;
+  padding: 3px;
+  height: 320px;
+  overflow: hidden;
+}
+nav {
+  padding-top: 22px;
+  align-self: flex-end;
+}
+nav a.active {
+  text-decoration: underline;
+  font-weight: bold;
+}
+.title-bar {
+  background-color: #000080;
+  color: #fff;
+  padding: 5px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.title-bar-controls .control-button {
+  display: inline-block;
+  font-family:"MS Sans Serif";
+  font-size:11px;
+  outline:1px solid #000000;
+  background:#C0C0C0;
+  border-width:1px;
+  border-style:solid;
+  border-color:#FFFFFF #808080 #808080 #FFFFFF;
+  margin-left: 2px;
+  width: 20px;
+  height: 20px;
+  cursor: pointer;
+  text-align: center;
+  line-height: 18px;
+  text-decoration: none;
+  color: #000;
+
+}
+
+.credits_img-container {
+  width: 100%;
+  background: #000;
+  height: 450px;
+}
+
+.credits-image {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: cover;
+}
+
+.audio-player {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  background: rgba(0, 0, 0, 0.5);
+  padding: 10px;
+  border-radius: 5px;
+}
+
+.audio-player audio {
+  width: 200px;
+}
+/* Slideshow container */
+.slideshow-container {
+  position: relative;
+  width: 100%;
+  margin: 0;
+  
+}
+
+/* Hide all images by default */
+.slideshow-container img {
+  width: 100%;
+  display: none;
+  position: absolute;
+  top: 0;
+  left: 0;
+  animation: fade 3s ease-in-out;
+}
+
+/* Show the first image initially */
+.slideshow-container img:first-child {
+  display: block;
+}
+
+/* Fullscreen GIF styling */
+#fullscreen-gif-container {
+  display: none; /* Initially hidden */
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.9); /* Black overlay */
+  z-index: 9999;
+  justify-content: center;
+  align-items: center;
+  opacity: 0; /* Start transparent */
+  animation: fadeIn 2s forwards; /* Fade-in animation */
+}
+
+#fullscreen-gif {
+ max-height: 100%;
+ object-fit: cover;
+ background: #0d0d1f;
+}
+
+/* Keyframes for fade-in effect */
+@keyframes fadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+/* Black screen styling */
+#black-screen {
+  display: none; /* Initially hidden */
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: black;
+  z-index: 9998; /* Ensure it's below the GIF but above other content */
+}
+pre#zerologo-end {
+  width: 400px;
+  margin-left: auto;
+  margin-right: auto;
+  margin-top: 400px;
+}

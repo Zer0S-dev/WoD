@@ -1,0 +1,56 @@
+body {
+    filter: grayscale(1) opacity(50%);
+}
+
+#settings {
+    border-radius: 10px;
+}
+
+.circle-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.color-circle {
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: white;
+    font-size: 12px;
+    font-weight: bold;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+}
+
+#red-circle {
+    background-color: red;
+}
+
+#green-circle {
+    background-color: green;
+}
+
+#blue-circle {
+    background-color: blue;
+}
+
+input#red-input, input#green-input, input#blue-input {
+    width: 47px;
+}
+
+#message, #countdown {
+    text-align: center;
+    margin-top: 20px;
+}
+/* New styles for 3 columns */
+.container {
+    display: flex;
+    justify-content: space-around;
+    align-items: flex-start;
+    gap: 10px; /* Optional for spacing between columns */
+}
