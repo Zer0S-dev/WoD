@@ -31,24 +31,8 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1;
 
-// Real-time shadow map: the character casts its silhouette onto an invisible
-// receiver plane. This works for GLB, GLTF and FBX meshes and follows animation.
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-const groundMaterial = new THREE.ShadowMaterial({
-  color: 0x000000,
-  opacity: 0.42
-});
-const ground = new THREE.Mesh(
-  new THREE.PlaneGeometry(200, 200),
-  groundMaterial
-);
-ground.rotation.x = -Math.PI / 2;
-ground.position.y = 0.002;
-ground.receiveShadow = true;
-ground.renderOrder = 1;
-scene.add(ground);
+// Les ombres sont désactivées : le modèle repose directement sur Y = 0.
+renderer.shadowMap.enabled = false;
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -59,17 +43,7 @@ controls.maxDistance = 30;
 scene.add(new THREE.HemisphereLight(0xffffff, 0x626b7a, 2));
 const keyLight = new THREE.DirectionalLight(0xffffff, 3);
 keyLight.position.set(4, 8, 5);
-keyLight.castShadow = true;
-keyLight.shadow.mapSize.set(2048, 2048);
-keyLight.shadow.camera.left = -4;
-keyLight.shadow.camera.right = 4;
-keyLight.shadow.camera.top = 4;
-keyLight.shadow.camera.bottom = -4;
-keyLight.shadow.camera.near = 0.1;
-keyLight.shadow.camera.far = 25;
-keyLight.shadow.bias = -0.00015;
-keyLight.shadow.normalBias = 0.025;
-keyLight.shadow.radius = 4;
+keyLight.castShadow = false;
 keyLight.target.position.set(0, 1, 0);
 scene.add(keyLight);
 scene.add(keyLight.target);
@@ -92,8 +66,6 @@ let debugMode = false;
 let debugBox = null;
 let debugGrid = null;
 let debugOrigin = null;
-let debugFoot = null;
-let debugFloor = null;
 
 const aliases = {
   idle: ['idle', 'standing', 'stand', 'breath'],
@@ -265,10 +237,10 @@ function clearCurrentModel() {
 }
 
 function clearDebugHelpers() {
-  for (const helper of [debugBox, debugGrid, debugOrigin, debugFoot, debugFloor]) {
+  for (const helper of [debugBox, debugGrid, debugOrigin]) {
     if (helper) { scene.remove(helper); helper.geometry?.dispose?.(); helper.material?.dispose?.(); }
   }
-  debugBox = debugGrid = debugOrigin = debugFoot = debugFloor = null;
+  debugBox = debugGrid = debugOrigin = null;
   debugPanel.hidden = true;
 }
 
@@ -276,18 +248,16 @@ function updateDebugInfo(bounds) {
   if (!debugMode || !currentModel || !bounds) return;
   const size = bounds.getSize(new THREE.Vector3());
   const center = bounds.getCenter(new THREE.Vector3());
-  const groundY = ground.position.y;
   debugPanel.textContent = [
     'DEBUG GÉOMÉTRIE',
     `Bounds min Y : ${bounds.min.y.toFixed(5)}`,
     `Bounds max Y : ${bounds.max.y.toFixed(5)}`,
     `Hauteur : ${size.y.toFixed(5)}`,
     `Centre Y : ${center.y.toFixed(5)}`,
-    `Sol ombre Y : ${groundY.toFixed(5)}`,
-    `Écart pieds / sol : ${(bounds.min.y - groundY).toFixed(5)}`,
+    `Écart bas modèle / sol : ${bounds.min.y.toFixed(5)}`,
     `Origine modèle Y : ${currentModel.position.y.toFixed(5)}`,
     `Échelle Y : ${currentModel.scale.y.toFixed(5)}`,
-    'Rouge = Y 0 | Bleu = plan ombre | Vert = bas modèle'
+    'Rouge = Y 0 | Jaune = boîte modèle'
   ].join('\n');
 }
 
@@ -305,12 +275,6 @@ function setDebugMode(enabled) {
   debugOrigin = new THREE.AxesHelper(0.5);
   debugOrigin.position.set(0, 0.015, 0);
   scene.add(debugOrigin);
-  debugFoot = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), new THREE.MeshBasicMaterial({color:0x35ff65}));
-  debugFoot.position.set(ground.position.x, ground.position.y + 0.015, ground.position.z);
-  scene.add(debugFoot);
-  debugFloor = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), new THREE.MeshBasicMaterial({color:0x35aaff}));
-  debugFloor.position.set(ground.position.x + 0.15, ground.position.y, ground.position.z);
-  scene.add(debugFloor);
   debugPanel.hidden = false;
   updateDebugInfo(new THREE.Box3().setFromObject(currentModel, true));
   requestRender();
@@ -342,16 +306,10 @@ function frameModel(model) {
   model.position.y -= scaledBounds.min.y;
   model.updateMatrixWorld(true);
 
-  // Le plan de réception de l'ombre suit le bas et le centre du modèle.
+  // Le point géométrique le plus bas du modèle est posé exactement sur Y=0.
   const finalBounds = new THREE.Box3().setFromObject(model, true);
-  const finalCenter = finalBounds.getCenter(new THREE.Vector3());
-  const groundOffset = 0.002;
-
-  ground.position.set(
-    finalCenter.x,
-    finalBounds.min.y + groundOffset,
-    finalCenter.z
-  );
+  model.position.y -= finalBounds.min.y;
+  model.updateMatrixWorld(true);
 
   if (debugMode) setDebugMode(true);
 
@@ -380,7 +338,7 @@ function prepareModel(model, animations) {
   // increases overdraw and is unnecessary for correctly exported characters.
   model.traverse(object => {
     if (object.isMesh) {
-      object.castShadow = true;
+      object.castShadow = false;
       object.receiveShadow = false;
     }
   });
@@ -557,7 +515,6 @@ function renderFrame() {
   if (debugMode && currentModel && debugBox) {
     debugBox.update();
     const liveBounds = new THREE.Box3().setFromObject(currentModel, true);
-    debugFoot.position.set(liveBounds.min.x + (liveBounds.max.x-liveBounds.min.x)/2, liveBounds.min.y + 0.015, liveBounds.min.z + (liveBounds.max.z-liveBounds.min.z)/2);
     updateDebugInfo(liveBounds);
   }
   renderer.render(scene, camera);
