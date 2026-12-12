@@ -288,7 +288,7 @@ function updateDebugInfo(bounds) {
     `Origine modèle Y : ${currentModel.position.y.toFixed(5)}`,
     `Échelle Y : ${currentModel.scale.y.toFixed(5)}`,
     'Rouge = Y 0 | Bleu = plan ombre | Vert = bas modèle'
-  ].join('\\n');
+  ].join('\n');
 }
 
 function setDebugMode(enabled) {
