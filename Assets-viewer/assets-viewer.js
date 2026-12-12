@@ -318,10 +318,24 @@ const resizeObserver=new ResizeObserver(resize);
 resizeObserver.observe(document.getElementById('viewer'));
 resize();
 const clock=new THREE.Clock();
+function alignAnimatedModelToGround(){
+  if(!currentModel || currentType==='jump')return;
+
+  // Box3's precise mode evaluates skinned vertices in their current pose.
+  // This compensates for armature/root animation offsets that are not present
+  // in the model's bind-pose bounds used during initial framing.
+  currentModel.updateMatrixWorld(true);
+  const animatedBounds=new THREE.Box3().setFromObject(currentModel,true);
+  if(Number.isFinite(animatedBounds.min.y)){
+    currentModel.position.y-=animatedBounds.min.y;
+    currentModel.updateMatrixWorld(true);
+  }
+}
 function animate(){
   requestAnimationFrame(animate);
   const delta=Math.min(clock.getDelta(),0.05);
   if(mixer && !isPaused)mixer.update(delta);
+  alignAnimatedModelToGround();
   controls.update();
   renderer.render(scene,camera);
 }
