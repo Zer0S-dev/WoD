@@ -32,7 +32,9 @@ controls.maxDistance = 30;
 
 scene.add(new THREE.HemisphereLight(0xffffff, 0x626b7a, 2));
 const keyLight = new THREE.DirectionalLight(0xffffff, 3);
-keyLight.position.set(4, 8, 5);
+keyLight.position.set(2, 10, 2);
+keyLight.shadow.bias = -0.0001;
+keyLight.shadow.normalBias = 0.02;
 keyLight.castShadow = true;
 keyLight.shadow.mapSize.set(2048,2048);
 keyLight.shadow.camera.left = -8;
@@ -49,7 +51,7 @@ const ground = new THREE.Mesh(
   new THREE.ShadowMaterial({opacity:0.28})
 );
 ground.rotation.x = -Math.PI/2;
-ground.position.y = -0.015;
+ground.position.y = 0;
 ground.receiveShadow = true;
 scene.add(ground);
 
@@ -178,7 +180,7 @@ function frameModel(model){
   model.scale.multiplyScalar(scale);
   model.position.x-=center.x*scale;
   model.position.z-=center.z*scale;
-  model.position.y-=box.min.y*scale;
+  model.position.y=-box.min.y*scale;
   controls.target.set(0,Math.max(0.7,size.y*scale*0.48),0);
   camera.position.set(0,Math.max(1.3,size.y*scale*0.75),Math.max(3.2,size.y*scale*2.6));
   controls.minDistance=0.4;
