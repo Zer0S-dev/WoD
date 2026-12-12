@@ -564,7 +564,15 @@ function renderFrame() {
   if (document.hidden) return;
 
   const delta = Math.min(clock.getDelta(), 0.05);
-  if (mixer && !isPaused) mixer.update(delta);
+  if (mixer && !isPaused) {
+    mixer.update(delta);
+
+    // Certaines animations déplacent progressivement la racine du modèle
+    // en Y. Compenser ce mouvement à chaque frame évite que le personnage
+    // dérive au-dessus du sol en mode Random ou pendant une action longue.
+    // Le saut reste libre afin de conserver son déplacement vertical.
+    if (currentType !== 'jump') alignModelToGround();
+  }
 
   // OrbitControls.update() returns true while damping still has movement.
   const controlsMoving = controls.update();
