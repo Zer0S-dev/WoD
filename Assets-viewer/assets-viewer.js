@@ -319,50 +319,54 @@ function setDebugMode(enabled) {
 debugButton.addEventListener('click', () => setDebugMode(!debugMode));
 
 function frameModel(model) {
-  // Update world transforms before measuring the imported hierarchy.
+  // Mesurer le modèle dans sa position importée.
   model.updateMatrixWorld(true);
-  // Use precise vertex bounds: the default bounds can include stale or oversized
-  // geometry bounds (especially on rigged GLB/FBX characters), making the feet
-  // appear to float even when the reported bounding-box minimum is at ground.
-  const box = new THREE.Box3().setFromObject(model, true);
-  const size = box.getSize(new THREE.Vector3());
-  const center = box.getCenter(new THREE.Vector3());
-  const maxDim = Math.max(size.x, size.y, size.z) || 1;
+
+  const originalBounds = new THREE.Box3().setFromObject(model, true);
+  const originalSize = originalBounds.getSize(new THREE.Vector3());
+  const originalCenter = originalBounds.getCenter(new THREE.Vector3());
+
+  // Normaliser la taille sans supposer que le pivot du fichier est au sol.
+  const maxDim = Math.max(originalSize.x, originalSize.y, originalSize.z) || 1;
   const scale = 2.2 / maxDim;
-
   model.scale.multiplyScalar(scale);
-  model.position.x -= center.x * scale;
-  model.position.z -= center.z * scale;
 
-  // One bounds calculation at load time only. Never calculate skinned bounds
-  // on every animation frame: that was the main source of the slowdown.
-  model.updateMatrixWorld(true);
-  const scaledBox = new THREE.Box3().setFromObject(model, true);
-  model.position.y -= scaledBox.min.y;
+  // Centrer horizontalement le modèle.
+  model.position.x -= originalCenter.x * scale;
+  model.position.z -= originalCenter.z * scale;
   model.updateMatrixWorld(true);
 
-  // Re-read the ordinary (non-skinned) bounds once after positioning. The
-  // shadow is placed at the actual bottom-centre of this model, not assumed
-  // world origin: some FBX/GLB files have an offset root/pivot.
+  // Recalculer le bas réel après mise à l'échelle, puis poser ce bas sur Y=0.
+  // Aucun décalage propre à un modèle (0.35, 0.900, etc.) n'est nécessaire.
+  const scaledBounds = new THREE.Box3().setFromObject(model, true);
+  model.position.y -= scaledBounds.min.y;
+  model.updateMatrixWorld(true);
+
+  // Le plan de réception de l'ombre suit le bas et le centre du modèle.
   const finalBounds = new THREE.Box3().setFromObject(model, true);
   const finalCenter = finalBounds.getCenter(new THREE.Vector3());
-  const finalSize = finalBounds.getSize(new THREE.Vector3());
+  const groundOffset = 0.002;
 
-  // Keep the invisible shadow receiver exactly at the character's feet.
-  // The tiny offset prevents z-fighting while remaining close enough to catch
-  // the complete silhouette.
-  ground.position.set(finalCenter.x, finalBounds.min.y + 0.002, finalCenter.z);
+  ground.position.set(
+    finalCenter.x,
+    finalBounds.min.y + groundOffset,
+    finalCenter.z
+  );
+
   if (debugMode) setDebugMode(true);
 
-  controls.target.set(0, Math.max(0.7, size.y * scale * 0.48), 0);
+  // Cadrage caméra calculé à partir de la taille normalisée.
+  const normalizedHeight = originalSize.y * scale;
+  controls.target.set(0, Math.max(0.7, normalizedHeight * 0.48), 0);
   camera.position.set(
     0,
-    Math.max(1.3, size.y * scale * 0.75),
-    Math.max(3.2, size.y * scale * 2.6)
+    Math.max(1.3, normalizedHeight * 0.75),
+    Math.max(3.2, normalizedHeight * 2.6)
   );
   controls.minDistance = 0.4;
   controls.maxDistance = 30;
   controls.update();
+
   initialCamera = {
     position: camera.position.clone(),
     target: controls.target.clone()
