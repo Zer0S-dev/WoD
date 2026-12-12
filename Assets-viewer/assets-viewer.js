@@ -9,6 +9,8 @@ const select = document.querySelector('#modelSelect');
 const emptyState = document.querySelector('#emptyState');
 const pauseButton = document.querySelector('#pauseButton');
 const randomButton = document.querySelector('#randomButton');
+const debugButton = document.querySelector('#debugButton');
+const debugPanel = document.querySelector('#debugPanel');
 
 const scene = new THREE.Scene();
 scene.background = null;
@@ -86,6 +88,12 @@ let randomTimer = null;
 let initialCamera = null;
 let modelGeneration = 0;
 let renderRequest = 0;
+let debugMode = false;
+let debugBox = null;
+let debugGrid = null;
+let debugOrigin = null;
+let debugFoot = null;
+let debugFloor = null;
 
 const aliases = {
   idle: ['idle', 'standing', 'stand', 'breath'],
@@ -236,6 +244,7 @@ function disposeModel(model) {
 
 function clearCurrentModel() {
   stopRandom();
+  clearDebugHelpers();
   if (mixer) {
     mixer.stopAllAction();
     mixer = null;
@@ -254,6 +263,60 @@ function clearCurrentModel() {
   updateActionButtons();
   requestRender();
 }
+
+function clearDebugHelpers() {
+  for (const helper of [debugBox, debugGrid, debugOrigin, debugFoot, debugFloor]) {
+    if (helper) { scene.remove(helper); helper.geometry?.dispose?.(); helper.material?.dispose?.(); }
+  }
+  debugBox = debugGrid = debugOrigin = debugFoot = debugFloor = null;
+  debugPanel.hidden = true;
+}
+
+function updateDebugInfo(bounds) {
+  if (!debugMode || !currentModel || !bounds) return;
+  const size = bounds.getSize(new THREE.Vector3());
+  const center = bounds.getCenter(new THREE.Vector3());
+  const groundY = ground.position.y;
+  debugPanel.textContent = [
+    'DEBUG GÉOMÉTRIE',
+    `Bounds min Y : ${bounds.min.y.toFixed(5)}`,
+    `Bounds max Y : ${bounds.max.y.toFixed(5)}`,
+    `Hauteur : ${size.y.toFixed(5)}`,
+    `Centre Y : ${center.y.toFixed(5)}`,
+    `Sol ombre Y : ${groundY.toFixed(5)}`,
+    `Écart pieds / sol : ${(bounds.min.y - groundY).toFixed(5)}`,
+    `Origine modèle Y : ${currentModel.position.y.toFixed(5)}`,
+    `Échelle Y : ${currentModel.scale.y.toFixed(5)}`,
+    'Rouge = Y 0 | Bleu = plan ombre | Vert = bas modèle'
+  ].join('\\n');
+}
+
+function setDebugMode(enabled) {
+  debugMode = enabled;
+  debugButton.textContent = enabled ? 'Debug : ON' : 'Debug : OFF';
+  debugButton.classList.toggle('active', enabled);
+  clearDebugHelpers();
+  if (!enabled || !currentModel) { requestRender(); return; }
+  debugBox = new THREE.BoxHelper(currentModel, 0xffd34e);
+  scene.add(debugBox);
+  debugGrid = new THREE.GridHelper(10, 20, 0xff5555, 0x884444);
+  debugGrid.position.y = 0;
+  scene.add(debugGrid);
+  debugOrigin = new THREE.AxesHelper(0.5);
+  debugOrigin.position.set(0, 0.015, 0);
+  scene.add(debugOrigin);
+  debugFoot = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), new THREE.MeshBasicMaterial({color:0x35ff65}));
+  debugFoot.position.set(ground.position.x, ground.position.y + 0.015, ground.position.z);
+  scene.add(debugFoot);
+  debugFloor = new THREE.Mesh(new THREE.SphereGeometry(0.035, 12, 8), new THREE.MeshBasicMaterial({color:0x35aaff}));
+  debugFloor.position.set(ground.position.x + 0.15, ground.position.y, ground.position.z);
+  scene.add(debugFloor);
+  debugPanel.hidden = false;
+  updateDebugInfo(new THREE.Box3().setFromObject(currentModel));
+  requestRender();
+}
+
+debugButton.addEventListener('click', () => setDebugMode(!debugMode));
 
 function frameModel(model) {
   const box = new THREE.Box3().setFromObject(model);
@@ -284,6 +347,7 @@ function frameModel(model) {
   // The tiny offset prevents z-fighting while remaining close enough to catch
   // the complete silhouette.
   ground.position.set(finalCenter.x, finalBounds.min.y + 0.002, finalCenter.z);
+  if (debugMode) setDebugMode(true);
 
   controls.target.set(0, Math.max(0.7, size.y * scale * 0.48), 0);
   camera.position.set(
@@ -481,6 +545,12 @@ function renderFrame() {
 
   // OrbitControls.update() returns true while damping still has movement.
   const controlsMoving = controls.update();
+  if (debugMode && currentModel && debugBox) {
+    debugBox.update();
+    const liveBounds = new THREE.Box3().setFromObject(currentModel);
+    debugFoot.position.set(liveBounds.min.x + (liveBounds.max.x-liveBounds.min.x)/2, liveBounds.min.y + 0.015, liveBounds.min.z + (liveBounds.max.z-liveBounds.min.z)/2);
+    updateDebugInfo(liveBounds);
+  }
   renderer.render(scene, camera);
 
   // Keep rendering only while an animation is playing or the camera is
