@@ -201,7 +201,8 @@ function prepareModel(model,animations){
   });
   scene.add(model);
   frameModel(model);
-  clips=animations||[];
+  // Ignore the bind-pose animation: it must never be played or selected by Random.
+  clips=(animations||[]).filter(clip=>clip.name?.trim().toLowerCase()!=='t-pose');
   mixer=clips.length?new THREE.AnimationMixer(model):null;
   updateActionButtons();
   emptyState.style.display='none';
@@ -235,7 +236,7 @@ async function loadModel(url,type,label){
     }
     if(generation!==modelGeneration)return;
     prepareModel(model,animations);
-    setStatus('Chargé : '+label+' — '+animations.length+' animation(s)');
+    setStatus('Chargé : '+label+' — '+clips.length+' animation(s)');
   }catch(error){
     console.error(error);
     if(generation!==modelGeneration)return;
