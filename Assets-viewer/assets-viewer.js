@@ -31,8 +31,9 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1;
 
-// Les ombres sont désactivées : le modèle repose directement sur Y = 0.
-renderer.shadowMap.enabled = false;
+// Ombres réelles avec filtrage doux.
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -40,13 +41,41 @@ controls.target.set(0, 1, 0);
 controls.minDistance = 0.3;
 controls.maxDistance = 30;
 
-scene.add(new THREE.HemisphereLight(0xffffff, 0x626b7a, 2));
+scene.add(new THREE.HemisphereLight(0xffffff, 0x626b7a, 1.6));
+
 const keyLight = new THREE.DirectionalLight(0xffffff, 3);
 keyLight.position.set(4, 8, 5);
-keyLight.castShadow = false;
+keyLight.castShadow = true;
 keyLight.target.position.set(0, 1, 0);
+
+// Réglages de la caméra d'ombre : zone centrée sur le personnage.
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.camera.left = -4;
+keyLight.shadow.camera.right = 4;
+keyLight.shadow.camera.top = 4;
+keyLight.shadow.camera.bottom = -4;
+keyLight.shadow.camera.near = 0.1;
+keyLight.shadow.camera.far = 25;
+keyLight.shadow.bias = -0.00015;
+keyLight.shadow.normalBias = 0.025;
+keyLight.shadow.radius = 4;
+keyLight.target.updateMatrixWorld();
+
 scene.add(keyLight);
 scene.add(keyLight.target);
+
+// Plan de réception : transparent, il ne montre que les ombres projetées.
+// Il est très légèrement sous Y=0 pour éviter les conflits avec les pieds.
+const shadowGround = new THREE.Mesh(
+  new THREE.PlaneGeometry(200, 200),
+  new THREE.ShadowMaterial({ color: 0x000000, opacity: 0.32 })
+);
+shadowGround.name = 'ShadowReceivingGround';
+shadowGround.rotation.x = -Math.PI / 2;
+shadowGround.position.y = -0.003;
+shadowGround.receiveShadow = true;
+shadowGround.renderOrder = 1;
+scene.add(shadowGround);
 const fillLight = new THREE.DirectionalLight(0x9dbbff, 1.1);
 fillLight.position.set(-5, 3, -4);
 scene.add(fillLight);
@@ -367,8 +396,8 @@ function prepareModel(model, animations) {
   // increases overdraw and is unnecessary for correctly exported characters.
   model.traverse(object => {
     if (object.isMesh) {
-      object.castShadow = false;
-      object.receiveShadow = false;
+      object.castShadow = true;
+      object.receiveShadow = true;
     }
   });
 
