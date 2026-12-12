@@ -31,36 +31,37 @@ renderer.toneMappingExposure = 1;
 
 // Real-time shadow maps are expensive. A soft, static contact shadow below
 // the character gives the same visual grounding at a fraction of the cost.
-const shadowSize = 128;
-const shadowData = new Uint8Array(shadowSize * shadowSize * 4);
-for (let y = 0; y < shadowSize; y++) {
-  for (let x = 0; x < shadowSize; x++) {
-    const dx = (x + 0.5 - shadowSize / 2) / (shadowSize / 2);
-    const dy = (y + 0.5 - shadowSize / 2) / (shadowSize / 2);
-    const distance = Math.sqrt(dx * dx + dy * dy);
-    const alpha = Math.pow(Math.max(0, 1 - distance), 2.2) * 105;
-    const index = (y * shadowSize + x) * 4;
-    shadowData[index] = 0;
-    shadowData[index + 1] = 0;
-    shadowData[index + 2] = 0;
-    shadowData[index + 3] = alpha;
-  }
-}
-const shadowTexture = new THREE.DataTexture(
-  shadowData, shadowSize, shadowSize, THREE.RGBAFormat
-);
-shadowTexture.needsUpdate = true;
+// Lightweight procedural contact shadow. CanvasTexture is used here for
+// reliable alpha gradients across browsers; no shadow map or extra light pass.
+const shadowCanvas = document.createElement('canvas');
+shadowCanvas.width = 128;
+shadowCanvas.height = 128;
+const shadowContext = shadowCanvas.getContext('2d');
+const shadowGradient = shadowContext.createRadialGradient(64, 64, 3, 64, 64, 62);
+shadowGradient.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
+shadowGradient.addColorStop(0.35, 'rgba(0, 0, 0, 0.48)');
+shadowGradient.addColorStop(0.7, 'rgba(0, 0, 0, 0.16)');
+shadowGradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
+shadowContext.fillStyle = shadowGradient;
+shadowContext.fillRect(0, 0, 128, 128);
+
+const shadowTexture = new THREE.CanvasTexture(shadowCanvas);
+shadowTexture.colorSpace = THREE.SRGBColorSpace;
 const groundShadow = new THREE.Mesh(
-  new THREE.PlaneGeometry(1.65, 0.82),
+  new THREE.PlaneGeometry(1.8, 1.0),
   new THREE.MeshBasicMaterial({
     map: shadowTexture,
     transparent: true,
+    opacity: 1,
     depthWrite: false,
+    depthTest: false,
+    side: THREE.DoubleSide,
     toneMapped: false
   })
 );
 groundShadow.rotation.x = -Math.PI / 2;
-groundShadow.position.y = 0.008;
+groundShadow.position.set(0, 0.012, 0);
+groundShadow.renderOrder = -1;
 scene.add(groundShadow);
 
 const controls = new OrbitControls(camera, renderer.domElement);
