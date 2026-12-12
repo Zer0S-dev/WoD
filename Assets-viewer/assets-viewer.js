@@ -29,39 +29,26 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1;
 
-// Real-time shadow maps are expensive. A soft, static contact shadow below
-// the character gives the same visual grounding at a fraction of the cost.
-// Lightweight procedural contact shadow. CanvasTexture is used here for
-// reliable alpha gradients across browsers; no shadow map or extra light pass.
-const shadowCanvas = document.createElement('canvas');
-shadowCanvas.width = 128;
-shadowCanvas.height = 128;
-const shadowContext = shadowCanvas.getContext('2d');
-const shadowGradient = shadowContext.createRadialGradient(64, 64, 3, 64, 64, 62);
-shadowGradient.addColorStop(0, 'rgba(0, 0, 0, 0.72)');
-shadowGradient.addColorStop(0.35, 'rgba(0, 0, 0, 0.48)');
-shadowGradient.addColorStop(0.7, 'rgba(0, 0, 0, 0.16)');
-shadowGradient.addColorStop(1, 'rgba(0, 0, 0, 0)');
-shadowContext.fillStyle = shadowGradient;
-shadowContext.fillRect(0, 0, 128, 128);
-
-const shadowTexture = new THREE.CanvasTexture(shadowCanvas);
-shadowTexture.colorSpace = THREE.SRGBColorSpace;
-const groundShadow = new THREE.Mesh(
-  new THREE.PlaneGeometry(1.8, 1.0),
-  new THREE.MeshBasicMaterial({
-    map: shadowTexture,
-    transparent: true,
-    opacity: 1,
-    depthWrite: false,
-    depthTest: false,
-    side: THREE.DoubleSide,
-    toneMapped: false
-  })
-);
+// Lightweight procedural ground shadow. A shader-generated radial ellipse
+// avoids texture-alpha issues and does not require expensive shadow maps.
+const shadowGeometry = new THREE.PlaneGeometry(1, 1, 1, 1);
+const shadowMaterial = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  depthTest: false,
+  side: THREE.DoubleSide,
+  uniforms: {
+    shadowColor: { value: new THREE.Color(0x05070b) },
+    shadowOpacity: { value: 0.62 }
+  },
+  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'varying vec2 vUv; uniform vec3 shadowColor; uniform float shadowOpacity; void main() { float d = length((vUv - 0.5) * 2.0); float alpha = pow(1.0 - smoothstep(0.08, 1.0, d), 1.7) * shadowOpacity; if (alpha < 0.004) discard; gl_FragColor = vec4(shadowColor, alpha); }'
+});
+const groundShadow = new THREE.Mesh(shadowGeometry, shadowMaterial);
 groundShadow.rotation.x = -Math.PI / 2;
-groundShadow.position.set(0, 0.012, 0);
-groundShadow.renderOrder = -1;
+groundShadow.position.set(0, 0.025, 0);
+groundShadow.scale.set(1.75, 1.05, 1);
+groundShadow.renderOrder = 999;
 scene.add(groundShadow);
 
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -276,11 +263,10 @@ function frameModel(model) {
   model.position.y -= scaledBox.min.y;
   model.updateMatrixWorld(true);
 
-  groundShadow.position.x = 0;
-  groundShadow.position.z = 0;
+  groundShadow.position.set(0, 0.025, 0);
   groundShadow.scale.set(
-    Math.max(0.75, Math.min(1.5, size.x * scale * 1.25)),
-    Math.max(0.75, Math.min(1.25, size.z * scale * 1.5)),
+    Math.max(1.25, Math.min(2.0, size.x * scale * 1.6)),
+    Math.max(0.75, Math.min(1.25, size.z * scale * 1.8)),
     1
   );
 
