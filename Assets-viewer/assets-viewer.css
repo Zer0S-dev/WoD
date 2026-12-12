@@ -23,3 +23,5 @@ select{min-width:250px;max-width:min(440px,80vw);font-weight:400}
 .empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--muted);padding:25px;pointer-events:none}
 .empty strong{color:#fff;font-size:18px;margin-bottom:8px}
 @media(max-width:650px){main{padding-bottom:180px}header{padding:13px 15px}.viewer,#stage{min-height:360px}.toolbar{padding:12px 8px;gap:7px}button{padding:10px 11px}.selector{width:100%;justify-content:center}.selector select{flex:1;min-width:0}.separator{display:none}}
+.debug-panel{position:absolute;top:14px;left:14px;z-index:5;max-width:min(420px,calc(100% - 28px));padding:12px 14px;border:1px solid #e0b45e;border-radius:9px;background:#111d;color:#fff;font:12px/1.55 ui-monospace,monospace;white-space:pre-wrap;pointer-events:none;box-shadow:0 4px 18px #0008}
+.debug-panel[hidden]{display:none}
