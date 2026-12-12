@@ -52,6 +52,7 @@ fillLight.position.set(-5, 3, -4);
 scene.add(fillLight);
 
 let currentModel = null;
+let currentAnchor = null;
 let mixer = null;
 let clips = [];
 let activeAction = null;
@@ -222,11 +223,13 @@ function clearCurrentModel() {
     mixer = null;
   }
   if (currentModel) {
-    scene.remove(currentModel);
+    if (currentAnchor) scene.remove(currentAnchor);
+    else scene.remove(currentModel);
     disposeModel(currentModel);
   }
 
   currentModel = null;
+  currentAnchor = null;
   clips = [];
   activeAction = null;
   currentType = '';
@@ -255,7 +258,7 @@ function updateDebugInfo(bounds) {
     `Hauteur : ${size.y.toFixed(5)}`,
     `Centre Y : ${center.y.toFixed(5)}`,
     `Écart bas modèle / sol : ${bounds.min.y.toFixed(5)}`,
-    `Origine modèle Y : ${currentModel.position.y.toFixed(5)}`,
+    `Décalage ancre Y : ${(currentAnchor?.position.y ?? 0).toFixed(5)}`,
     `Échelle Y : ${currentModel.scale.y.toFixed(5)}`,
     'Rouge = Y 0 | Jaune = boîte modèle'
   ].join('\n');
@@ -282,38 +285,38 @@ function setDebugMode(enabled) {
 
 debugButton.addEventListener('click', () => setDebugMode(!debugMode));
 
-function frameModel(model) {
-  // Mesurer le modèle dans sa position importée.
+function frameModel(model, anchor) {
+  // Mesurer le modèle dans sa pose importée, avant de lancer les animations.
   model.updateMatrixWorld(true);
 
   const originalBounds = new THREE.Box3().setFromObject(model, true);
   const originalSize = originalBounds.getSize(new THREE.Vector3());
   const originalCenter = originalBounds.getCenter(new THREE.Vector3());
 
-  // Normaliser la taille sans supposer que le pivot du fichier est au sol.
+  // Normaliser la taille du modèle.
   const maxDim = Math.max(originalSize.x, originalSize.y, originalSize.z) || 1;
   const scale = 2.2 / maxDim;
   model.scale.multiplyScalar(scale);
 
-  // Centrer horizontalement le modèle.
+  // Centrer le personnage horizontalement, sans toucher à son origine verticale.
   model.position.x -= originalCenter.x * scale;
   model.position.z -= originalCenter.z * scale;
   model.updateMatrixWorld(true);
 
-  // Recalculer le bas réel après mise à l'échelle, puis poser ce bas sur Y=0.
-  // Aucun décalage propre à un modèle (0.35, 0.900, etc.) n'est nécessaire.
+  // Le décalage vertical est porté par le groupe parent.
+  // Ainsi, les animations qui modifient la racine du modèle ne détruisent
+  // pas le recalage initial du personnage au niveau du sol.
   const scaledBounds = new THREE.Box3().setFromObject(model, true);
-  model.position.y -= scaledBounds.min.y;
-  model.updateMatrixWorld(true);
+  anchor.position.y = -scaledBounds.min.y;
+  anchor.updateMatrixWorld(true);
 
-  // Le point géométrique le plus bas du modèle est posé exactement sur Y=0.
+  // Vérification après translation : le bas géométrique doit être à Y=0.
   const finalBounds = new THREE.Box3().setFromObject(model, true);
-  model.position.y -= finalBounds.min.y;
-  model.updateMatrixWorld(true);
+  anchor.position.y -= finalBounds.min.y;
+  anchor.updateMatrixWorld(true);
 
   if (debugMode) setDebugMode(true);
 
-  // Cadrage caméra calculé à partir de la taille normalisée.
   const normalizedHeight = originalSize.y * scale;
   controls.target.set(0, Math.max(0.7, normalizedHeight * 0.48), 0);
   camera.position.set(
@@ -343,8 +346,13 @@ function prepareModel(model, animations) {
     }
   });
 
-  scene.add(model);
-  frameModel(model);
+  // Un parent dédié conserve l'alignement au sol indépendamment des pistes
+  // d'animation qui peuvent déplacer la racine du personnage.
+  currentAnchor = new THREE.Group();
+  currentAnchor.name = 'ModelGroundAnchor';
+  currentAnchor.add(model);
+  scene.add(currentAnchor);
+  frameModel(model, currentAnchor);
 
   // Ignore the bind-pose animation.
   clips = (animations || []).filter(clip => clip.name?.trim().toLowerCase() !== 't-pose');
