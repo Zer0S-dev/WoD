@@ -53,8 +53,6 @@ scene.add(fillLight);
 
 let currentModel = null;
 let currentAnchor = null;
-let groundCheckElapsed = 0;
-const GROUND_CHECK_INTERVAL = 0.12;
 let mixer = null;
 let clips = [];
 let activeAction = null;
@@ -143,8 +141,11 @@ function playAnimation(type) {
   next.setLoop(type === 'jump' ? THREE.LoopOnce : THREE.LoopRepeat, type === 'jump' ? 1 : Infinity);
   next.clampWhenFinished = type === 'jump';
 
-  if (activeAction && activeAction !== next) activeAction.fadeOut(0.2);
-  next.fadeIn(0.2).play();
+  // Ne pas mélanger deux clips dont les racines peuvent avoir des hauteurs
+  // différentes : le fondu faisait remonter/descendre le personnage à chaque
+  // transition Random. On arrête l'ancien clip avant d'évaluer le nouveau.
+  if (activeAction && activeAction !== next) activeAction.stop();
+  next.play();
 
   activeAction = next;
   currentType = type;
@@ -183,7 +184,7 @@ function scheduleRandom() {
 
   const type = chooseRandom();
   if (type === 'pause') {
-    if (activeAction) activeAction.fadeOut(0.15);
+    if (activeAction) activeAction.stop();
     activeAction = null;
     currentType = 'pause';
     setStatus('Random — pause');
@@ -237,7 +238,6 @@ function clearCurrentModel() {
 
   currentModel = null;
   currentAnchor = null;
-  groundCheckElapsed = 0;
   clips = [];
   activeAction = null;
   currentType = '';
@@ -271,8 +271,6 @@ function alignModelToGround() {
   // par certaines animations (notamment Idle/Walk/Run).
   currentAnchor.position.y -= bounds.min.y;
   currentAnchor.updateWorldMatrix(true, true);
-  // Réinitialiser le contrôle périodique après un recalage exact.
-  groundCheckElapsed = 0;
 }
 
 function updateDebugInfo(bounds) {
@@ -569,20 +567,7 @@ function renderFrame() {
   if (document.hidden) return;
 
   const delta = Math.min(clock.getDelta(), 0.05);
-  if (mixer && !isPaused) {
-    mixer.update(delta);
-
-    // Certaines animations déplacent un os ou un groupe interne plutôt que
-    // la racine du modèle. Un contrôle géométrique périodique détecte aussi
-    // ces mouvements, sans recalculer les bounds à chaque image.
-    if (currentType !== 'jump') {
-      groundCheckElapsed += delta;
-      if (groundCheckElapsed >= GROUND_CHECK_INTERVAL) {
-        groundCheckElapsed = 0;
-        alignModelToGround();
-      }
-    }
-  }
+  if (mixer && !isPaused) mixer.update(delta);
 
   // OrbitControls.update() returns true while damping still has movement.
   const controlsMoving = controls.update();
