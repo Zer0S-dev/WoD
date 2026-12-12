@@ -312,14 +312,19 @@ function setDebugMode(enabled) {
   debugFloor.position.set(ground.position.x + 0.15, ground.position.y, ground.position.z);
   scene.add(debugFloor);
   debugPanel.hidden = false;
-  updateDebugInfo(new THREE.Box3().setFromObject(currentModel));
+  updateDebugInfo(new THREE.Box3().setFromObject(currentModel, true));
   requestRender();
 }
 
 debugButton.addEventListener('click', () => setDebugMode(!debugMode));
 
 function frameModel(model) {
-  const box = new THREE.Box3().setFromObject(model);
+  // Update world transforms before measuring the imported hierarchy.
+  model.updateMatrixWorld(true);
+  // Use precise vertex bounds: the default bounds can include stale or oversized
+  // geometry bounds (especially on rigged GLB/FBX characters), making the feet
+  // appear to float even when the reported bounding-box minimum is at ground.
+  const box = new THREE.Box3().setFromObject(model, true);
   const size = box.getSize(new THREE.Vector3());
   const center = box.getCenter(new THREE.Vector3());
   const maxDim = Math.max(size.x, size.y, size.z) || 1;
@@ -332,14 +337,14 @@ function frameModel(model) {
   // One bounds calculation at load time only. Never calculate skinned bounds
   // on every animation frame: that was the main source of the slowdown.
   model.updateMatrixWorld(true);
-  const scaledBox = new THREE.Box3().setFromObject(model);
+  const scaledBox = new THREE.Box3().setFromObject(model, true);
   model.position.y -= scaledBox.min.y;
   model.updateMatrixWorld(true);
 
   // Re-read the ordinary (non-skinned) bounds once after positioning. The
   // shadow is placed at the actual bottom-centre of this model, not assumed
   // world origin: some FBX/GLB files have an offset root/pivot.
-  const finalBounds = new THREE.Box3().setFromObject(model);
+  const finalBounds = new THREE.Box3().setFromObject(model, true);
   const finalCenter = finalBounds.getCenter(new THREE.Vector3());
   const finalSize = finalBounds.getSize(new THREE.Vector3());
 
@@ -547,7 +552,7 @@ function renderFrame() {
   const controlsMoving = controls.update();
   if (debugMode && currentModel && debugBox) {
     debugBox.update();
-    const liveBounds = new THREE.Box3().setFromObject(currentModel);
+    const liveBounds = new THREE.Box3().setFromObject(currentModel, true);
     debugFoot.position.set(liveBounds.min.x + (liveBounds.max.x-liveBounds.min.x)/2, liveBounds.min.y + 0.015, liveBounds.min.z + (liveBounds.max.z-liveBounds.min.z)/2);
     updateDebugInfo(liveBounds);
   }
