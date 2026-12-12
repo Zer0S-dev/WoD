@@ -53,6 +53,7 @@ scene.add(fillLight);
 
 let currentModel = null;
 let currentAnchor = null;
+let lastAnimatedRootY = null;
 let mixer = null;
 let clips = [];
 let activeAction = null;
@@ -235,6 +236,7 @@ function clearCurrentModel() {
 
   currentModel = null;
   currentAnchor = null;
+  lastAnimatedRootY = null;
   clips = [];
   activeAction = null;
   currentType = '';
@@ -268,6 +270,9 @@ function alignModelToGround() {
   // par certaines animations (notamment Idle/Walk/Run).
   currentAnchor.position.y -= bounds.min.y;
   currentAnchor.updateWorldMatrix(true, true);
+  // Mémoriser la translation locale après le recalage coûteux, effectué
+  // uniquement au chargement ou au changement d'action.
+  lastAnimatedRootY = currentModel.position.y;
 }
 
 function updateDebugInfo(bounds) {
@@ -567,11 +572,17 @@ function renderFrame() {
   if (mixer && !isPaused) {
     mixer.update(delta);
 
-    // Certaines animations déplacent progressivement la racine du modèle
-    // en Y. Compenser ce mouvement à chaque frame évite que le personnage
-    // dérive au-dessus du sol en mode Random ou pendant une action longue.
-    // Le saut reste libre afin de conserver son déplacement vertical.
-    if (currentType !== 'jump') alignModelToGround();
+    // Compensation légère du déplacement vertical de la racine : on suit
+    // uniquement model.position.y au lieu de recalculer la boîte 3D complète
+    // (coûteuse avec les meshes skinnés) à chaque image.
+    // Le saut reste libre et conserve son mouvement vertical.
+    if (currentType !== 'jump' && currentModel && currentAnchor) {
+      const rootY = currentModel.position.y;
+      if (lastAnimatedRootY !== null) {
+        currentAnchor.position.y -= rootY - lastAnimatedRootY;
+      }
+      lastAnimatedRootY = rootY;
+    }
   }
 
   // OrbitControls.update() returns true while damping still has movement.
