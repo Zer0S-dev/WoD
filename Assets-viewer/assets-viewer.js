@@ -53,7 +53,8 @@ scene.add(fillLight);
 
 let currentModel = null;
 let currentAnchor = null;
-let lastAnimatedRootY = null;
+let groundCheckElapsed = 0;
+const GROUND_CHECK_INTERVAL = 0.12;
 let mixer = null;
 let clips = [];
 let activeAction = null;
@@ -236,7 +237,7 @@ function clearCurrentModel() {
 
   currentModel = null;
   currentAnchor = null;
-  lastAnimatedRootY = null;
+  groundCheckElapsed = 0;
   clips = [];
   activeAction = null;
   currentType = '';
@@ -270,9 +271,8 @@ function alignModelToGround() {
   // par certaines animations (notamment Idle/Walk/Run).
   currentAnchor.position.y -= bounds.min.y;
   currentAnchor.updateWorldMatrix(true, true);
-  // Mémoriser la translation locale après le recalage coûteux, effectué
-  // uniquement au chargement ou au changement d'action.
-  lastAnimatedRootY = currentModel.position.y;
+  // Réinitialiser le contrôle périodique après un recalage exact.
+  groundCheckElapsed = 0;
 }
 
 function updateDebugInfo(bounds) {
@@ -572,16 +572,15 @@ function renderFrame() {
   if (mixer && !isPaused) {
     mixer.update(delta);
 
-    // Compensation légère du déplacement vertical de la racine : on suit
-    // uniquement model.position.y au lieu de recalculer la boîte 3D complète
-    // (coûteuse avec les meshes skinnés) à chaque image.
-    // Le saut reste libre et conserve son mouvement vertical.
-    if (currentType !== 'jump' && currentModel && currentAnchor) {
-      const rootY = currentModel.position.y;
-      if (lastAnimatedRootY !== null) {
-        currentAnchor.position.y -= rootY - lastAnimatedRootY;
+    // Certaines animations déplacent un os ou un groupe interne plutôt que
+    // la racine du modèle. Un contrôle géométrique périodique détecte aussi
+    // ces mouvements, sans recalculer les bounds à chaque image.
+    if (currentType !== 'jump') {
+      groundCheckElapsed += delta;
+      if (groundCheckElapsed >= GROUND_CHECK_INTERVAL) {
+        groundCheckElapsed = 0;
+        alignModelToGround();
       }
-      lastAnimatedRootY = rootY;
     }
   }
 
