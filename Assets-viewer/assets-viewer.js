@@ -395,19 +395,44 @@ function prepareModel(model, animations) {
   emptyState.style.display = 'none';
   setControlsEnabled(true);
 
-  if (findClip('idle')) {
-    playAnimation('idle');
-  } else if (clips.length) {
-    activeAction = mixer.clipAction(clips[0]);
+  // Préparer et évaluer l'animation initiale AVANT le premier affichage.
+  // Sans cela, le modèle reste dans sa pose de bind (souvent décalée en Y)
+  // jusqu'au clic sur un bouton d'action.
+  const initialClip = findClip('idle') || clips[0] || null;
+
+  if (initialClip && mixer) {
+    const initialType = findClip('idle') === initialClip
+      ? 'idle'
+      : (Object.keys(aliases).find(type => findClip(type) === initialClip) || 'idle');
+
+    activeAction = mixer.clipAction(initialClip);
+    activeAction.reset();
+    activeAction.enabled = true;
+    activeAction.setLoop(
+      initialType === 'jump' ? THREE.LoopOnce : THREE.LoopRepeat,
+      initialType === 'jump' ? 1 : Infinity
+    );
+    activeAction.clampWhenFinished = initialType === 'jump';
     activeAction.play();
-    currentType = '';
-    requestRender();
-    setStatus('Animations : ' + clips.map(clip => clip.name).join(', '));
+
+    currentType = initialType;
+    mixer.timeScale = 1;
+
+    // Un petit pas suffit à appliquer les pistes d'animation et leurs
+    // transformations avant de mesurer les pieds.
+    mixer.update(0.001);
+    alignModelToGround();
+
+    pauseButton.textContent = 'Pause';
+    setStatus('Animation : ' + initialClip.name);
   } else {
+    // Même sans animation, la pose importée doit être posée sur Y = 0.
+    alignModelToGround();
     setStatus('Modèle chargé — aucune animation détectée.');
   }
 
   updateActionButtons();
+  if (debugMode) setDebugMode(true);
   requestRender();
 }
 
