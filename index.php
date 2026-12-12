@@ -1,891 +1,438 @@
+<?php
+declare(strict_types=1);
 
-<!DOCTYPE html>
+/*
+ * World of Doudindon — 3D Asset Viewer
+ * Scans ./assets recursively for .glb, .gltf and .fbx files.
+ */
+$assetRoot = __DIR__ . DIRECTORY_SEPARATOR . 'assets';
+$models = [];
+
+if (is_dir($assetRoot) && is_readable($assetRoot)) {
+    $iterator = new RecursiveIteratorIterator(
+        new RecursiveDirectoryIterator($assetRoot, FilesystemIterator::SKIP_DOTS)
+    );
+
+    foreach ($iterator as $file) {
+        if (!$file->isFile() || $file->isLink()) continue;
+
+        $extension = strtolower($file->getExtension());
+        if (!in_array($extension, ['glb', 'gltf', 'fbx'], true)) continue;
+
+        $absolute = $file->getPathname();
+        $relative = substr($absolute, strlen($assetRoot) + 1);
+        $relative = str_replace(DIRECTORY_SEPARATOR, '/', $relative);
+
+        // Encode each URL segment but preserve directory separators.
+        $url = 'assets/' . implode('/', array_map('rawurlencode', explode('/', $relative)));
+
+        $models[] = [
+            'name' => basename($relative),
+            'path' => $relative,
+            'url' => $url,
+            'type' => $extension
+        ];
+    }
+}
+
+usort($models, static fn(array $a, array $b): int => strnatcasecmp($a['path'], $b['path']));
+?><!DOCTYPE html>
 <html lang="fr">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>World of Doudindon - Character Viewer</title>
-
-  <script type="module"
-    src="https://ajax.googleapis.com/ajax/libs/model-viewer/4.0.0/model-viewer.min.js">
-  </script>
-
-  <style>
-    * { box-sizing: border-box; }
-
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: #17191f;
-      color: #fff;
-      font-family: Arial, sans-serif;
-      display: flex;
-      flex-direction: column;
-    }
-
-    header {
-      padding: 18px 24px;
-      background: #222630;
-      border-bottom: 1px solid #383d49;
-    }
-
-    h1 { margin: 0; font-size: 20px; }
-
-    main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      min-height: 0;
-    }
-
-    .viewer-container {
-      flex: 1;
-      min-height: 400px;
-      position: relative;
-      background: radial-gradient(
-        ellipse at center, #343b49 0%, #17191f 75%
-      );
-    }
-
-    model-viewer {
-      width: 45%;
-  height: 100%;
-  min-height: 800px;
-  background: transparent;
-  --poster-color: transparent;
-  margin-right: auto;
-  margin-left: auto;
-    }
-
-    .controls {
-      padding: 20px;
-      background: #222630;
-      border-top: 1px solid #383d49;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: center;
-      gap: 12px;
-    }
-
-    button {
-      padding: 12px 24px;
-      border: 1px solid #50596a;
-      border-radius: 8px;
-      background: #303746;
-      color: #fff;
-      font-size: 14px;
-      font-weight: bold;
-      cursor: pointer;
-      transition: .2s;
-    }
-
-    button:hover { background: #414d61; }
-
-    button.active {
-      background: #a87535;
-      border-color: #e5b46d;
-      color: white;
-    }
-
-    button:disabled {
-      cursor: not-allowed;
-    }
-
-    .status {
-      width: 100%;
-      text-align: center;
-      color: #aeb8c9;
-      font-size: 12px;
-    }
-
-    .file-input { display: none; }
-
-    .load-button { background: #414b5d; }
-
-    .zoom-button {
-      background: #38475c;
-      border-color: #61728c;
-    }
-
-    .zoom-button:hover { background: #4b5e78; }
-
-    .zoom-reset {
-      background: #5a4530;
-      border-color: #a87535;
-    }
-
-    .zoom-reset:hover { background: #795b3b; }
-
-    .random-button {
-      background: #394b42;
-      border-color: #648d73;
-    }
-
-    .random-button:hover { background: #476b54; }
-
-    .random-button.active {
-      background: #26734a;
-      border-color: #62d895;
-      box-shadow: 0 0 12px #26734a66;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>World of Doudindon — Asset Viewer</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--panel:#222630;--line:#383f4d;--muted:#aeb8c9;--accent:#bd8748}
+body{margin:0;min-height:100vh;background:#17191f;color:#fff;font:14px Arial,sans-serif;display:flex;flex-direction:column}
+header{padding:15px 22px;background:var(--panel);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:15px}
+h1{font-size:19px;margin:0}
+main{flex:1;min-height:0;display:flex;flex-direction:column}
+.viewer{position:relative;flex:1;min-height:430px;overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#3b4352 0%,#242a35 42%,#17191f 80%)}
+#stage{display:block;width:100%;height:100%;min-height:430px;touch-action:none}
+.toolbar{padding:16px;background:var(--panel);border-top:1px solid var(--line);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px}
+button,select{border:1px solid #50596a;border-radius:8px;background:#303746;color:#fff;padding:11px 15px;font-weight:700;font-size:13px}
+button{cursor:pointer;transition:background .15s,border-color .15s}
+button:hover:not(:disabled){background:#414d61}
+button:disabled{opacity:.35;cursor:not-allowed}
+button.active{background:#a87535;border-color:#e5b46d}
+select{min-width:250px;max-width:min(440px,80vw);font-weight:400}
+.selector{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.separator{height:30px;width:1px;background:var(--line);margin:0 4px}
+.random{background:#394b42;border-color:#648d73}
+.random.active{background:#26734a;border-color:#62d895;box-shadow:0 0 12px #26734a66}
+.zoom{background:#38475c;border-color:#61728c}
+.reset{background:#5a4530;border-color:var(--accent)}
+.status{width:100%;text-align:center;color:var(--muted);font-size:12px;min-height:16px}
+.empty{position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:var(--muted);padding:25px;pointer-events:none}
+.empty strong{color:#fff;font-size:18px;margin-bottom:8px}
+@media(max-width:650px){header{padding:13px 15px}.viewer,#stage{min-height:360px}.toolbar{padding:12px 8px;gap:7px}button{padding:10px 11px}.selector{width:100%;justify-content:center}.selector select{flex:1;min-width:0}.separator{display:none}}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}
+</script>
 </head>
-
 <body>
-
-
-
+<header><h1>World of Doudindon — Character Viewer</h1></header>
 <main>
-
-  <div class="viewer-container">
-
-    <model-viewer
-      id="character"
-      src="doudindon-T-animated.glb"
-      alt="Personnage animé de World of Doudindon"
-      camera-controls
-      touch-action="pan-y"
-      autoplay
-      ar
-      ar-modes="webxr scene-viewer"
-      scale="0.2 0.2 0.2"
-      shadow-intensity="1"
-      environment-image="neutral"
-      animation-crossfade-duration="300"
-      interaction-prompt="none"
-      loading="eager">
-    </model-viewer>
-
-  </div>
-
-  <div class="controls">
-
-    <!-- Animations -->
-    <button data-animation="idle">Idle</button>
-    <button data-animation="walk">Walk</button>
-    <button data-animation="run">Run</button>
-    <button data-animation="jump">Jump</button>
-
-    <!-- Random -->
-    <button id="randomButton" class="random-button">
-      Random
-    </button>
-
-    <!-- Lecture -->
-    <button id="pause">Pause</button>
-
-    <!-- Zoom -->
-    <button class="zoom-button" id="zoomOut">Zoom −</button>
-    <button class="zoom-button" id="zoomIn">Zoom +</button>
-    <button class="zoom-reset" id="zoomReset">Zoom initial</button>
-
-    <!-- Chargement GLB -->
-    <button class="load-button" id="loadModel">
-      Charger un GLB
-    </button>
-
-    <input
-      type="file"
-      id="fileInput"
-      class="file-input"
-      accept=".glb,.gltf">
-
-    <div class="status" id="status">
-      Chargement du personnage...
+  <section class="viewer" id="viewer">
+    <canvas id="stage"></canvas>
+    <div class="empty" id="emptyState">
+      <strong>Sélectionne un modèle 3D</strong>
+      Les fichiers .GLB, .GLTF et .FBX du dossier assets apparaîtront dans la liste.
     </div>
-
-  </div>
-
+  </section>
+  <section class="toolbar">
+    <div class="selector">
+      <label for="modelSelect">Asset</label>
+      <select id="modelSelect">
+        <option value="">— Choisir un modèle —</option>
+        <?php foreach ($models as $model): ?>
+          <option value="<?= htmlspecialchars($model['url'], ENT_QUOTES, 'UTF-8') ?>" data-type="<?= htmlspecialchars($model['type'], ENT_QUOTES, 'UTF-8') ?>"><?= htmlspecialchars($model['path'], ENT_QUOTES, 'UTF-8') ?> (<?= strtoupper($model['type']) ?>)</option>
+        <?php endforeach; ?>
+      </select>
+      <button id="reloadList" type="button" title="Recharger la page et rescanner assets">↻ Scanner</button>
+    </div>
+    <span class="separator"></span>
+    <button data-action="idle" disabled>Idle</button>
+    <button data-action="walk" disabled>Walk</button>
+    <button data-action="run" disabled>Run</button>
+    <button data-action="jump" disabled>Jump</button>
+    <button id="randomButton" class="random" disabled>Random</button>
+    <button id="pauseButton" disabled>Pause</button>
+    <span class="separator"></span>
+    <button class="zoom" id="zoomOut" disabled>Zoom −</button>
+    <button class="zoom" id="zoomIn" disabled>Zoom +</button>
+    <button class="reset" id="zoomReset" disabled>Zoom initial</button>
+    <div class="status" id="status"><?= count($models) ?> modèle(s) trouvé(s) dans /assets</div>
+  </section>
 </main>
 
-<script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
 
-// ==================================================
-// VARIABLES
-// ==================================================
+const canvas = document.querySelector('#stage');
+const status = document.querySelector('#status');
+const select = document.querySelector('#modelSelect');
+const emptyState = document.querySelector('#emptyState');
+const pauseButton = document.querySelector('#pauseButton');
+const randomButton = document.querySelector('#randomButton');
 
-const viewer = document.querySelector("#character");
-const status = document.querySelector("#status");
-const pauseButton = document.querySelector("#pause");
-const randomButton = document.querySelector("#randomButton");
-const fileInput = document.querySelector("#fileInput");
+const scene = new THREE.Scene();
+scene.background = null;
 
-const zoomOutButton = document.querySelector("#zoomOut");
-const zoomInButton = document.querySelector("#zoomIn");
-const zoomResetButton = document.querySelector("#zoomReset");
+const camera = new THREE.PerspectiveCamera(35, 1, 0.01, 1000);
+camera.position.set(0, 1.5, 5);
 
-let animations = [];
-let currentAnimation = "";
-let currentType = "";
+const renderer = new THREE.WebGLRenderer({canvas, antialias:true, alpha:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1;
 
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.target.set(0, 1, 0);
+controls.minDistance = 0.3;
+controls.maxDistance = 30;
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0x626b7a, 2));
+const keyLight = new THREE.DirectionalLight(0xffffff, 3);
+keyLight.position.set(4, 8, 5);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048,2048);
+keyLight.shadow.camera.left = -8;
+keyLight.shadow.camera.right = 8;
+keyLight.shadow.camera.top = 8;
+keyLight.shadow.camera.bottom = -8;
+scene.add(keyLight);
+const fillLight = new THREE.DirectionalLight(0x9dbbff, 1.1);
+fillLight.position.set(-5,3,-4);
+scene.add(fillLight);
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(200,200),
+  new THREE.ShadowMaterial({opacity:0.28})
+);
+ground.rotation.x = -Math.PI/2;
+ground.position.y = -0.015;
+ground.receiveShadow = true;
+scene.add(ground);
+
+let currentModel = null;
+let mixer = null;
+let clips = [];
+let actions = {};
+let activeAction = null;
+let currentType = '';
 let isPaused = false;
 let randomMode = false;
-
-let objectUrl = null;
-let initialRadius = null;
-
-// Gestion du timer Random
 let randomTimer = null;
-let randomDeadline = 0;
-let randomRemaining = 0;
-let randomTimerCallback = null;
+let initialCamera = null;
+let modelGeneration = 0;
 
-// Zoom
-const MIN_ZOOM = 0.5;
-const MAX_ZOOM = 30;
-
-
-// ==================================================
-// CONFIGURATION RANDOM
-// ==================================================
-
-const randomActions = [
-  { type: "walk", weight: 45 },
-  { type: "idle", weight: 20 },
-  { type: "jump", weight: 1 },
-  { type: "run", weight: 25 },
-  { type: "pause", weight: 5 }
+const aliases = {
+  idle:['idle','standing','stand','breath'],
+  walk:['walk','walking'],
+  run:['run','running'],
+  jump:['jump','jumping']
+};
+const weights = [
+  {type:'walk',weight:45},
+  {type:'idle',weight:20},
+  {type:'jump',weight:5},
+  {type:'run',weight:25},
+  {type:'pause',weight:5}
 ];
+const durations = {walk:[3000,8000],idle:[2000,5000],run:[3000,8000],pause:[1000,3000]};
+const actionButtons = [...document.querySelectorAll('[data-action]')];
+const zoomButtons = ['zoomOut','zoomIn','zoomReset'].map(id=>document.getElementById(id));
 
-const randomDurations = {
-  walk: [3000, 8000],
-  idle: [2000, 5000],
-  run: [3000, 8000],
-  pause: [1000, 3000]
-};
-
-function getRandomAction() {
-
-  const total = randomActions.reduce(
-    (sum, action) => sum + action.weight,
-    0
-  );
-
-  let value = Math.random() * total;
-
-  for (const action of randomActions) {
-
-    value -= action.weight;
-
-    if (value < 0) {
-      return action.type;
-    }
-
-  }
-
-  return "walk";
+function setStatus(message){status.textContent=message}
+function setControlsEnabled(enabled){
+  pauseButton.disabled=!enabled;
+  randomButton.disabled=!enabled;
+  zoomButtons.forEach(b=>b.disabled=!enabled);
 }
-
-function getRandomDuration(type) {
-
-  const range = randomDurations[type];
-
-  return range[0] +
-    Math.random() * (range[1] - range[0]);
-
+function stopRandomTimer(){if(randomTimer)clearTimeout(randomTimer);randomTimer=null}
+function stopRandom(){
+  randomMode=false;stopRandomTimer();
+  randomButton.classList.remove('active');
 }
-
-
-// ==================================================
-// GESTION DU TIMER
-// ==================================================
-
-function stopRandomTimer() {
-
-  if (randomTimer !== null) {
-    clearTimeout(randomTimer);
-  }
-
-  randomTimer = null;
-  randomDeadline = 0;
-  randomRemaining = 0;
-  randomTimerCallback = null;
-
+function findClip(type){
+  const names=aliases[type];
+  return clips.find(clip=>names.some(alias=>clip.name.toLowerCase().includes(alias)));
 }
-
-function startRandomTimer(duration, callback) {
-
-  stopRandomTimer();
-
-  randomRemaining = duration;
-  randomDeadline = Date.now() + duration;
-  randomTimerCallback = callback;
-
-  randomTimer = setTimeout(() => {
-
-    randomTimer = null;
-    randomDeadline = 0;
-    randomRemaining = 0;
-    randomTimerCallback = null;
-
-    if (!randomMode || isPaused) return;
-
-    callback();
-
-  }, duration);
-
-}
-
-function pauseRandomTimer() {
-
-  if (randomTimer === null) return;
-
-  randomRemaining = Math.max(
-    0,
-    randomDeadline - Date.now()
-  );
-
-  clearTimeout(randomTimer);
-
-  randomTimer = null;
-  randomDeadline = 0;
-
-}
-
-function resumeRandomTimer() {
-
-  if (!randomTimerCallback) return;
-
-  const callback = randomTimerCallback;
-  const remaining = randomRemaining;
-
-  startRandomTimer(remaining, callback);
-
-}
-
-
-// ==================================================
-// RECHERCHE DES ANIMATIONS
-// ==================================================
-
-const animationAliases = {
-  idle: ["idle", "standing", "stand"],
-  walk: ["walk", "walking"],
-  run: ["run", "running"],
-  jump: ["jump", "jumping"]
-};
-
-function findAnimation(type) {
-
-  const aliases = animationAliases[type];
-
-  return animations.find(name =>
-    aliases.some(alias =>
-      name.toLowerCase().includes(alias)
-    )
-  );
-
-}
-
-
-// ==================================================
-// INTERFACE
-// ==================================================
-
-function updateButtons() {
-
-  document.querySelectorAll("[data-animation]").forEach(button => {
-
-    const name = findAnimation(button.dataset.animation);
-
-    button.classList.toggle(
-      "active",
-      name === currentAnimation
-    );
-
-    button.disabled = !name;
-    button.style.opacity = name ? "1" : ".35";
-
+function updateActionButtons(){
+  actionButtons.forEach(button=>{
+    const clip=findClip(button.dataset.action);
+    button.disabled=!clip;
+    button.classList.toggle('active',!!clip && activeAction?.getClip()===clip);
   });
-
+  randomButton.disabled=!currentModel || !Object.values(actions).some(Boolean);
 }
-
-
-// ==================================================
-// LECTURE D'UNE ANIMATION
-// ==================================================
-
-function playAnimation(type) {
-
-  const name = findAnimation(type);
-
-  if (!name) {
-
-    status.textContent =
-      `Animation ${type} introuvable dans le GLB.`;
-
-    return false;
-
-  }
-
-  currentAnimation = name;
-  currentType = type;
-  isPaused = false;
-
-  viewer.pause();
-
-  viewer.animationName = name;
-  viewer.currentTime = 0;
-
-  updateButtons();
-
-  viewer.play({
-    repetitions: type === "jump" ? 1 : Infinity
-  });
-
-  pauseButton.textContent = "Pause";
-
-  status.textContent = randomMode
-    ? `Random actif — ${name}`
-    : `Animation : ${name}`;
-
+function playAnimation(type){
+  const clip=findClip(type);
+  if(!clip || !mixer)return false;
+  const next=mixer.clipAction(clip);
+  next.reset();
+  next.enabled=true;
+  next.setLoop(type==='jump'?THREE.LoopOnce:THREE.LoopRepeat, type==='jump'?1:Infinity);
+  next.clampWhenFinished=type==='jump';
+  if(activeAction && activeAction!==next)activeAction.fadeOut(0.2);
+  next.fadeIn(0.2).play();
+  activeAction=next;
+  currentType=type;
+  isPaused=false;
+  pauseButton.textContent='Pause';
+  updateActionButtons();
+  setStatus(randomMode?'Random actif — '+clip.name:'Animation : '+clip.name);
   return true;
-
 }
-
-
-// ==================================================
-// RANDOM : ENCHAINEMENT AUTOMATIQUE
-// ==================================================
-
-function scheduleRandomAction() {
-
+function chooseRandom(){
+  const total=weights.reduce((sum,item)=>sum+item.weight,0);
+  let value=Math.random()*total;
+  for(const item of weights){value-=item.weight;if(value<0)return item.type}
+  return 'walk';
+}
+function randomDuration(type){
+  const range=durations[type];
+  return range[0]+Math.random()*(range[1]-range[0]);
+}
+function scheduleRandom(){
   stopRandomTimer();
-
-  if (!randomMode || isPaused) return;
-
-  const action = getRandomAction();
-
-  // ----------------------------------------------
-  // PAUSE ALEATOIRE
-  // ----------------------------------------------
-
-  if (action === "pause") {
-
-    viewer.pause();
-
-    currentType = "pause";
-
-    status.textContent = "Random — Pause aléatoire";
-
-    startRandomTimer(
-      getRandomDuration("pause"),
-      scheduleRandomAction
-    );
-
+  if(!randomMode || isPaused)return;
+  const type=chooseRandom();
+  if(type==='pause'){
+    if(activeAction)activeAction.fadeOut(0.15);
+    activeAction=null;currentType='pause';
+    setStatus('Random — pause');
+    randomTimer=setTimeout(scheduleRandom,randomDuration('pause'));
     return;
-
   }
-
-  // ----------------------------------------------
-  // NOUVELLE ANIMATION
-  // ----------------------------------------------
-
-  if (!playAnimation(action)) {
-
-    // Animation absente : nouveau tirage
-    startRandomTimer(300, scheduleRandomAction);
-
+  if(!playAnimation(type)){
+    randomTimer=setTimeout(scheduleRandom,250);
     return;
-
   }
-
-  // ----------------------------------------------
-  // JUMP
-  // ----------------------------------------------
-
-  if (action === "jump") {
-
-    // Jump est joué une seule fois.
-    // L'événement finished déclenchera la suite.
-    return;
-
-  }
-
-  // ----------------------------------------------
-  // WALK / IDLE / RUN
-  // ----------------------------------------------
-
-  const duration = getRandomDuration(action);
-
-  startRandomTimer(duration, scheduleRandomAction);
-
+  if(type!=='jump')randomTimer=setTimeout(scheduleRandom,randomDuration(type));
 }
-
-
-// ==================================================
-// ACTIVATION / DESACTIVATION RANDOM
-// ==================================================
-
-function toggleRandom() {
-
-  randomMode = !randomMode;
-
-  randomButton.classList.toggle(
-    "active",
-    randomMode
-  );
-
-  if (randomMode) {
-
-    isPaused = false;
-
-    pauseButton.textContent = "Pause";
-
-    scheduleRandomAction();
-
-  } else {
-
-    stopRandomTimer();
-
-    randomButton.classList.remove("active");
-
-    // Si le personnage était dans une pause aléatoire,
-    // on revient à Idle.
-    if (currentType === "pause") {
-
-      if (findAnimation("idle")) {
-        playAnimation("idle");
+function clearCurrentModel(){
+  stopRandom();
+  if(mixer){mixer.stopAllAction();mixer=null}
+  if(currentModel){
+    scene.remove(currentModel);
+    currentModel.traverse(object=>{
+      if(object.isMesh){
+        object.geometry?.dispose();
+        for(const material of (Array.isArray(object.material)?object.material:[object.material])){
+          if(!material)continue;
+          for(const value of Object.values(material))if(value?.isTexture)value.dispose();
+          material.dispose();
+        }
       }
-
-    }
-
-    status.textContent = "Mode Random désactivé";
-
-  }
-
-}
-
-
-// ==================================================
-// CHARGEMENT DU PERSONNAGE
-// ==================================================
-
-viewer.addEventListener("load", () => {
-
-  stopRandomTimer();
-
-  randomMode = false;
-  isPaused = false;
-
-  randomButton.classList.remove("active");
-
-  animations = viewer.availableAnimations || [];
-
-  initialRadius = viewer.getCameraOrbit().radius;
-
-  status.textContent = animations.length
-    ? "Animations disponibles : " + animations.join(", ")
-    : "Aucune animation détectée.";
-
-  updateButtons();
-
-  if (findAnimation("idle")) {
-
-    playAnimation("idle");
-
-  } else if (animations.length) {
-
-    currentAnimation = animations[0];
-    currentType = "";
-
-    viewer.animationName = currentAnimation;
-
-    viewer.play({
-      repetitions: Infinity
     });
-
-    updateButtons();
-
   }
-
-});
-
-viewer.addEventListener("error", () => {
-
-  status.textContent =
-    "Erreur de chargement du modèle GLB.";
-
-});
-
-
-// ==================================================
-// FIN D'ANIMATION
-// ==================================================
-
-viewer.addEventListener("finished", () => {
-
-  if (isPaused) return;
-
-  // En mode Random, Jump déclenche l'action suivante
-  if (randomMode) {
-
-    if (currentType === "jump") {
-      scheduleRandomAction();
+  currentModel=null;clips=[];actions={};activeAction=null;currentType='';isPaused=false;
+  updateActionButtons();
+}
+function frameModel(model){
+  const box=new THREE.Box3().setFromObject(model);
+  const size=box.getSize(new THREE.Vector3());
+  const center=box.getCenter(new THREE.Vector3());
+  const maxDim=Math.max(size.x,size.y,size.z)||1;
+  const scale=2.2/maxDim;
+  model.scale.multiplyScalar(scale);
+  model.position.x-=center.x*scale;
+  model.position.z-=center.z*scale;
+  model.position.y-=box.min.y*scale;
+  controls.target.set(0,Math.max(0.7,size.y*scale*0.48),0);
+  camera.position.set(0,Math.max(1.3,size.y*scale*0.75),Math.max(3.2,size.y*scale*2.6));
+  controls.minDistance=0.4;
+  controls.maxDistance=30;
+  controls.update();
+  initialCamera={position:camera.position.clone(),target:controls.target.clone()};
+}
+function prepareModel(model,animations){
+  currentModel=model;
+  model.traverse(object=>{
+    if(object.isMesh){
+      object.castShadow=true;
+      object.receiveShadow=true;
+      if(object.material){
+        for(const material of (Array.isArray(object.material)?object.material:[object.material])){
+          if(material && 'side' in material)material.side=THREE.DoubleSide;
+        }
+      }
     }
-
-    return;
-
-  }
-
-  // En mode manuel, Jump retourne à Idle
-  if (currentType === "jump") {
-
-    if (findAnimation("idle")) {
-      playAnimation("idle");
-    }
-
-  }
-
-});
-
-
-// ==================================================
-// BOUTONS ANIMATIONS MANUELLES
-// ==================================================
-
-document.querySelectorAll("[data-animation]").forEach(button => {
-
-  button.addEventListener("click", () => {
-
-    // Une sélection manuelle désactive Random
-    if (randomMode) {
-
-      randomMode = false;
-
-      stopRandomTimer();
-
-      randomButton.classList.remove("active");
-
-    }
-
-    playAnimation(button.dataset.animation);
-
   });
-
-});
-
-
-// ==================================================
-// BOUTON RANDOM
-// ==================================================
-
-randomButton.addEventListener("click", toggleRandom);
-
-
-// ==================================================
-// PAUSE / REPRISE
-// ==================================================
-
-pauseButton.addEventListener("click", () => {
-
-  if (!isPaused) {
-
-    viewer.pause();
-
-    pauseRandomTimer();
-
-    isPaused = true;
-
-    pauseButton.textContent = "Lecture";
-
-    status.textContent = "Lecture en pause";
-
-  } else {
-
-    isPaused = false;
-
-    pauseButton.textContent = "Pause";
-
-    if (randomMode) {
-
-      // Si on était dans une pause aléatoire,
-      // le personnage reste immobile.
-      if (currentType !== "pause" &&
-          currentType !== "jump") {
-
-        viewer.play({
-          repetitions: Infinity
-        });
-
-      }
-
-      if (randomTimerCallback) {
-
-        resumeRandomTimer();
-
-      } else if (currentType === "jump") {
-
-        viewer.play({
-          repetitions: 1
-        });
-
-      } else {
-
-        scheduleRandomAction();
-
-      }
-
-    } else {
-
-      viewer.play({
-        repetitions:
-          currentType === "jump" ? 1 : Infinity
-      });
-
+  scene.add(model);
+  frameModel(model);
+  clips=animations||[];
+  mixer=clips.length?new THREE.AnimationMixer(model):null;
+  updateActionButtons();
+  emptyState.style.display='none';
+  setControlsEnabled(true);
+  if(findClip('idle'))playAnimation('idle');
+  else if(clips.length){
+    const first=mixer.clipAction(clips[0]);
+    first.play();activeAction=first;currentType='';
+    setStatus('Animations : '+clips.map(c=>c.name).join(', '));
+  }else setStatus('Modèle chargé — aucune animation détectée.');
+  updateActionButtons();
+}
+async function loadModel(url,type,label){
+  const generation=++modelGeneration;
+  clearCurrentModel();
+  setControlsEnabled(false);
+  emptyState.style.display='grid';
+  emptyState.innerHTML='<strong>Chargement du modèle…</strong>'+label;
+  setStatus('Chargement de '+label+'…');
+  try{
+    let model,animations=[];
+    if(type==='fbx'){
+      const loader=new FBXLoader();
+      model=await loader.loadAsync(url);
+      animations=model.animations||[];
+    }else{
+      const loader=new GLTFLoader();
+      const gltf=await loader.loadAsync(url);
+      model=gltf.scene;
+      animations=gltf.animations||[];
     }
-
-    status.textContent = randomMode
-      ? "Random actif"
-      : `Animation : ${currentAnimation}`;
-
+    if(generation!==modelGeneration)return;
+    prepareModel(model,animations);
+    setStatus('Chargé : '+label+' — '+animations.length+' animation(s)');
+  }catch(error){
+    console.error(error);
+    if(generation!==modelGeneration)return;
+    emptyState.style.display='grid';
+    emptyState.innerHTML='<strong>Impossible de charger ce modèle</strong>Vérifie le fichier et les chemins des textures.';
+    setStatus('Erreur de chargement : '+label);
   }
-
-});
-
-
-// ==================================================
-// ZOOM
-// ==================================================
-
-function changeZoom(factor) {
-
-  const orbit = viewer.getCameraOrbit();
-
-  const newRadius = Math.max(
-    MIN_ZOOM,
-    Math.min(
-      orbit.radius * factor,
-      MAX_ZOOM
-    )
-  );
-
-  viewer.cameraOrbit =
-    `${orbit.theta}rad ${orbit.phi}rad ${newRadius}m`;
-
 }
-
-zoomOutButton.addEventListener("click", () => {
-  changeZoom(1.3);
+select.addEventListener('change',()=>{
+  const option=select.selectedOptions[0];
+  if(!option?.value)return;
+  loadModel(option.value,option.dataset.type,option.textContent.trim());
 });
+document.getElementById('reloadList').addEventListener('click',()=>location.reload());
 
-zoomInButton.addEventListener("click", () => {
-  changeZoom(0.77);
+actionButtons.forEach(button=>button.addEventListener('click',()=>{
+  stopRandom();
+  playAnimation(button.dataset.action);
+}));
+randomButton.addEventListener('click',()=>{
+  if(!currentModel)return;
+  randomMode=!randomMode;
+  randomButton.classList.toggle('active',randomMode);
+  if(randomMode){isPaused=false;pauseButton.textContent='Pause';scheduleRandom()}
+  else{stopRandomTimer();if(currentType==='pause'&&findClip('idle'))playAnimation('idle');setStatus('Mode Random désactivé')}
 });
-
-zoomResetButton.addEventListener("click", () => {
-
-  if (initialRadius === null) return;
-
-  const orbit = viewer.getCameraOrbit();
-
-  viewer.cameraOrbit =
-    `${orbit.theta}rad ${orbit.phi}rad ${initialRadius}m`;
-
+pauseButton.addEventListener('click',()=>{
+  if(!mixer)return;
+  isPaused=!isPaused;
+  mixer.timeScale=isPaused?0:1;
+  pauseButton.textContent=isPaused?'Lecture':'Pause';
+  if(isPaused){if(randomTimer){clearTimeout(randomTimer);randomTimer=null}setStatus('Lecture en pause')}
+  else if(randomMode){if(currentType==='pause')scheduleRandom();else if(currentType!=='jump')randomTimer=setTimeout(scheduleRandom,1500);setStatus('Random actif')}
+  else setStatus('Animation : '+(activeAction?.getClip().name||'—'));
 });
-
-
-// ==================================================
-// CHARGEMENT D'UN AUTRE MODELE GLB
-// ==================================================
-
-document.querySelector("#loadModel").addEventListener("click", () => {
-
-  fileInput.click();
-
-});
-
-function loadNewModel(file) {
-
-  if (objectUrl) {
-    URL.revokeObjectURL(objectUrl);
-  }
-
-  stopRandomTimer();
-
-  randomMode = false;
-  isPaused = false;
-
-  randomButton.classList.remove("active");
-
-  animations = [];
-  currentAnimation = "";
-  currentType = "";
-  initialRadius = null;
-
-  objectUrl = URL.createObjectURL(file);
-
-  viewer.src = objectUrl;
-
-  pauseButton.textContent = "Pause";
-
-  status.textContent = "Chargement de " + file.name;
-
+mixerFinished();
+function mixerFinished(){
+  // AnimationMixer dispatches "finished" once a one-shot action completes.
+  // The mixer is recreated per model, so attach the listener after each load below.
 }
-
-fileInput.addEventListener("change", event => {
-
-  const file = event.target.files[0];
-
-  if (!file) return;
-
-  if (!/\.(glb|gltf)$/i.test(file.name)) {
-
-    status.textContent =
-      "Format de fichier non supporté.";
-
-    return;
-
-  }
-
-  loadNewModel(file);
-
-  fileInput.value = "";
-
+const originalPrepareModel=prepareModel;
+prepareModel=function(model,animations){
+  originalPrepareModel(model,animations);
+  if(mixer)mixer.addEventListener('finished',event=>{
+    if(event.action!==activeAction)return;
+    if(currentType==='jump'){
+      if(randomMode)scheduleRandom();
+      else if(findClip('idle'))playAnimation('idle');
+    }
+  });
+};
+function zoom(factor){camera.position.sub(controls.target).multiplyScalar(factor).add(controls.target);controls.update()}
+document.getElementById('zoomIn').addEventListener('click',()=>zoom(0.8));
+document.getElementById('zoomOut').addEventListener('click',()=>zoom(1.25));
+document.getElementById('zoomReset').addEventListener('click',()=>{
+  if(!initialCamera)return;
+  camera.position.copy(initialCamera.position);
+  controls.target.copy(initialCamera.target);
+  controls.update();
 });
-
-
-// ==================================================
-// DRAG & DROP
-// ==================================================
-
-const container = document.querySelector(".viewer-container");
-
-container.addEventListener("dragover", event => {
-
-  event.preventDefault();
-
-});
-
-container.addEventListener("drop", event => {
-
-  event.preventDefault();
-
-  const file = event.dataTransfer.files[0];
-
-  if (!file || !/\.(glb|gltf)$/i.test(file.name)) return;
-
-  loadNewModel(file);
-
-});
-
-
-// ==================================================
-// NETTOYAGE
-// ==================================================
-
-window.addEventListener("beforeunload", () => {
-
-  stopRandomTimer();
-
-  if (objectUrl) {
-    URL.revokeObjectURL(objectUrl);
-  }
-
-});
-
+function resize(){
+  const width=canvas.clientWidth||window.innerWidth;
+  const height=canvas.clientHeight||window.innerHeight;
+  renderer.setSize(width,height,false);
+  camera.aspect=width/height;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener('resize',resize);
+const resizeObserver=new ResizeObserver(resize);
+resizeObserver.observe(document.getElementById('viewer'));
+resize();
+const clock=new THREE.Clock();
+function animate(){
+  requestAnimationFrame(animate);
+  const delta=Math.min(clock.getDelta(),0.05);
+  if(mixer && !isPaused)mixer.update(delta);
+  controls.update();
+  renderer.render(scene,camera);
+}
+animate();
+setControlsEnabled(false);
+if(<?= count($models) ?>===0){
+  setStatus('Aucun modèle trouvé — ajoute des fichiers dans le dossier /assets.');
+  emptyState.innerHTML='<strong>Dossier assets vide ou absent</strong>Crée /assets à côté de index.php puis ajoute tes fichiers .glb, .gltf ou .fbx.';
+}
 </script>
-
 </body>
 </html>
