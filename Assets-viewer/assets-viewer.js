@@ -180,7 +180,14 @@ function frameModel(model){
   model.scale.multiplyScalar(scale);
   model.position.x-=center.x*scale;
   model.position.z-=center.z*scale;
-  model.position.y=-box.min.y*scale;
+
+  // Recalculate the real world-space bounds after scaling and place the
+  // lowest point of the model exactly on the shadow-receiving ground (Y = 0).
+  model.updateMatrixWorld(true);
+  const scaledBox = new THREE.Box3().setFromObject(model);
+  model.position.y -= scaledBox.min.y;
+  model.updateMatrixWorld(true);
+
   controls.target.set(0,Math.max(0.7,size.y*scale*0.48),0);
   camera.position.set(0,Math.max(1.3,size.y*scale*0.75),Math.max(3.2,size.y*scale*2.6));
   controls.minDistance=0.4;
