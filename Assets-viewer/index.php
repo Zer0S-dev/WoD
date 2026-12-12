@@ -49,6 +49,7 @@ usort($models, static fn(array $a, array $b): int => strnatcasecmp($a['path'], $
 <main>
   <section class="viewer" id="viewer">
     <canvas id="stage"></canvas>
+    <div id="debugPanel" class="debug-panel" hidden></div>
     <div class="empty" id="emptyState">
       <strong>Sélectionne un modèle 3D</strong>
       Les fichiers .GLB, .GLTF et .FBX du dossier assets apparaîtront dans la liste.
@@ -72,6 +73,7 @@ usort($models, static fn(array $a, array $b): int => strnatcasecmp($a['path'], $
     <button data-action="jump" disabled>Jump</button>
     <button id="randomButton" class="random" disabled>Random</button>
     <button id="pauseButton" disabled>Pause</button>
+    <button id="debugButton" type="button">Debug : OFF</button>
     <span class="separator"></span>
     <button class="zoom" id="zoomOut" disabled>Zoom −</button>
     <button class="zoom" id="zoomIn" disabled>Zoom +</button>
