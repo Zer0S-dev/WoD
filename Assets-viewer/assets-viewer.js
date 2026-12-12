@@ -38,8 +38,8 @@ const shadowMaterial = new THREE.ShaderMaterial({
   depthTest: false,
   side: THREE.DoubleSide,
   uniforms: {
-    shadowColor: { value: new THREE.Color(0x05070b) },
-    shadowOpacity: { value: 0.62 }
+    shadowColor: { value: new THREE.Color(0x000000) },
+    shadowOpacity: { value: 0.82 }
   },
   vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: 'varying vec2 vUv; uniform vec3 shadowColor; uniform float shadowOpacity; void main() { float d = length((vUv - 0.5) * 2.0); float alpha = pow(1.0 - smoothstep(0.08, 1.0, d), 1.7) * shadowOpacity; if (alpha < 0.004) discard; gl_FragColor = vec4(shadowColor, alpha); }'
@@ -263,10 +263,21 @@ function frameModel(model) {
   model.position.y -= scaledBox.min.y;
   model.updateMatrixWorld(true);
 
-  groundShadow.position.set(0, 0.025, 0);
+  // Re-read the ordinary (non-skinned) bounds once after positioning. The
+  // shadow is placed at the actual bottom-centre of this model, not assumed
+  // world origin: some FBX/GLB files have an offset root/pivot.
+  const finalBounds = new THREE.Box3().setFromObject(model);
+  const finalCenter = finalBounds.getCenter(new THREE.Vector3());
+  const finalSize = finalBounds.getSize(new THREE.Vector3());
+
+  groundShadow.position.set(
+    finalCenter.x,
+    finalBounds.min.y + 0.012,
+    finalCenter.z
+  );
   groundShadow.scale.set(
-    Math.max(1.25, Math.min(2.0, size.x * scale * 1.6)),
-    Math.max(0.75, Math.min(1.25, size.z * scale * 1.8)),
+    Math.max(1.8, Math.min(2.6, finalSize.x * 1.45)),
+    Math.max(1.15, Math.min(1.8, finalSize.z * 2.0)),
     1
   );
 
