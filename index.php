@@ -215,7 +215,7 @@ function updateActionButtons(){
     button.disabled=!clip;
     button.classList.toggle('active',!!clip && activeAction?.getClip()===clip);
   });
-  randomButton.disabled=!currentModel || !Object.values(actions).some(Boolean);
+  randomButton.disabled=!currentModel || clips.length===0;
 }
 function playAnimation(type){
   const clip=findClip(type);
