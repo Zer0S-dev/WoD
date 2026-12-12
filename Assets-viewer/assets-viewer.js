@@ -29,27 +29,24 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1;
 
-// Lightweight procedural ground shadow. A shader-generated radial ellipse
-// avoids texture-alpha issues and does not require expensive shadow maps.
-const shadowGeometry = new THREE.PlaneGeometry(1, 1, 1, 1);
-const shadowMaterial = new THREE.ShaderMaterial({
-  transparent: true,
-  depthWrite: false,
-  depthTest: false,
-  side: THREE.DoubleSide,
-  uniforms: {
-    shadowColor: { value: new THREE.Color(0x000000) },
-    shadowOpacity: { value: 0.82 }
-  },
-  vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: 'varying vec2 vUv; uniform vec3 shadowColor; uniform float shadowOpacity; void main() { float d = length((vUv - 0.5) * 2.0); float alpha = pow(1.0 - smoothstep(0.08, 1.0, d), 1.7) * shadowOpacity; if (alpha < 0.004) discard; gl_FragColor = vec4(shadowColor, alpha); }'
+// Real-time shadow map: the character casts its silhouette onto an invisible
+// receiver plane. This works for GLB, GLTF and FBX meshes and follows animation.
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const groundMaterial = new THREE.ShadowMaterial({
+  color: 0x000000,
+  opacity: 0.42
 });
-const groundShadow = new THREE.Mesh(shadowGeometry, shadowMaterial);
-groundShadow.rotation.x = -Math.PI / 2;
-groundShadow.position.set(0, 0.025, 0);
-groundShadow.scale.set(1.75, 1.05, 1);
-groundShadow.renderOrder = 999;
-scene.add(groundShadow);
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(200, 200),
+  groundMaterial
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = 0.002;
+ground.receiveShadow = true;
+ground.renderOrder = 1;
+scene.add(ground);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
@@ -59,8 +56,21 @@ controls.maxDistance = 30;
 
 scene.add(new THREE.HemisphereLight(0xffffff, 0x626b7a, 2));
 const keyLight = new THREE.DirectionalLight(0xffffff, 3);
-keyLight.position.set(2, 10, 2);
+keyLight.position.set(4, 8, 5);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+keyLight.shadow.camera.left = -4;
+keyLight.shadow.camera.right = 4;
+keyLight.shadow.camera.top = 4;
+keyLight.shadow.camera.bottom = -4;
+keyLight.shadow.camera.near = 0.1;
+keyLight.shadow.camera.far = 25;
+keyLight.shadow.bias = -0.00015;
+keyLight.shadow.normalBias = 0.025;
+keyLight.shadow.radius = 4;
+keyLight.target.position.set(0, 1, 0);
 scene.add(keyLight);
+scene.add(keyLight.target);
 const fillLight = new THREE.DirectionalLight(0x9dbbff, 1.1);
 fillLight.position.set(-5, 3, -4);
 scene.add(fillLight);
@@ -270,16 +280,10 @@ function frameModel(model) {
   const finalCenter = finalBounds.getCenter(new THREE.Vector3());
   const finalSize = finalBounds.getSize(new THREE.Vector3());
 
-  groundShadow.position.set(
-    finalCenter.x,
-    finalBounds.min.y + 0.012,
-    finalCenter.z
-  );
-  groundShadow.scale.set(
-    Math.max(1.8, Math.min(2.6, finalSize.x * 1.45)),
-    Math.max(1.15, Math.min(1.8, finalSize.z * 2.0)),
-    1
-  );
+  // Keep the invisible shadow receiver exactly at the character's feet.
+  // The tiny offset prevents z-fighting while remaining close enough to catch
+  // the complete silhouette.
+  ground.position.set(finalCenter.x, finalBounds.min.y + 0.002, finalCenter.z);
 
   controls.target.set(0, Math.max(0.7, size.y * scale * 0.48), 0);
   camera.position.set(
@@ -303,7 +307,7 @@ function prepareModel(model, animations) {
   // increases overdraw and is unnecessary for correctly exported characters.
   model.traverse(object => {
     if (object.isMesh) {
-      object.castShadow = false;
+      object.castShadow = true;
       object.receiveShadow = false;
     }
   });
