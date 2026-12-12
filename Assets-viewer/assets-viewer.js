@@ -148,6 +148,11 @@ function playAnimation(type) {
   currentType = type;
   isPaused = false;
   mixer.timeScale = 1;
+
+  // Appliquer la première pose du clip avant de recalculer le sol.
+  // Les animations de saut gardent leur déplacement vertical volontaire.
+  mixer.update(0);
+  if (type !== 'jump') alignModelToGround();
   pauseButton.textContent = 'Pause';
   updateActionButtons();
   setStatus(randomMode ? 'Random actif — ' + clip.name : 'Animation : ' + clip.name);
@@ -247,6 +252,24 @@ function clearDebugHelpers() {
   debugPanel.hidden = true;
 }
 
+function getWorldModelBounds() {
+  const target = currentAnchor || currentModel;
+  if (!target) return null;
+  target.updateWorldMatrix(true, true);
+  return new THREE.Box3().setFromObject(target, true);
+}
+
+function alignModelToGround() {
+  if (!currentAnchor || !currentModel) return;
+  const bounds = getWorldModelBounds();
+  if (!bounds || !Number.isFinite(bounds.min.y)) return;
+
+  // Corrige aussi les translations verticales appliquées à la racine
+  // par certaines animations (notamment Idle/Walk/Run).
+  currentAnchor.position.y -= bounds.min.y;
+  currentAnchor.updateWorldMatrix(true, true);
+}
+
 function updateDebugInfo(bounds) {
   if (!debugMode || !currentModel || !bounds) return;
   const size = bounds.getSize(new THREE.Vector3());
@@ -270,7 +293,7 @@ function setDebugMode(enabled) {
   debugButton.classList.toggle('active', enabled);
   clearDebugHelpers();
   if (!enabled || !currentModel) { requestRender(); return; }
-  debugBox = new THREE.BoxHelper(currentModel, 0xffd34e);
+  debugBox = new THREE.BoxHelper(currentAnchor || currentModel, 0xffd34e);
   scene.add(debugBox);
   debugGrid = new THREE.GridHelper(10, 20, 0xff5555, 0x884444);
   debugGrid.position.y = 0;
@@ -279,7 +302,7 @@ function setDebugMode(enabled) {
   debugOrigin.position.set(0, 0.015, 0);
   scene.add(debugOrigin);
   debugPanel.hidden = false;
-  updateDebugInfo(new THREE.Box3().setFromObject(currentModel, true));
+  updateDebugInfo(getWorldModelBounds());
   requestRender();
 }
 
@@ -522,8 +545,7 @@ function renderFrame() {
   const controlsMoving = controls.update();
   if (debugMode && currentModel && debugBox) {
     debugBox.update();
-    const liveBounds = new THREE.Box3().setFromObject(currentModel, true);
-    updateDebugInfo(liveBounds);
+    updateDebugInfo(getWorldModelBounds());
   }
   renderer.render(scene, camera);
 
